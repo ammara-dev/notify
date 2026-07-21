@@ -1,0 +1,112 @@
+/**
+ * Motion layer: Lenis smooth scroll, GSAP hero entrance, ScrollTrigger
+ * reveals for every `.reveal` element, and a reusable number-counter.
+ */
+const Animations = (() => {
+  let lenis = null;
+
+  function initLenis() {
+    if (typeof Lenis === "undefined") return;
+    lenis = new Lenis({ duration: 1.1, smoothWheel: true });
+    function raf(time) {
+      lenis.raf(time);
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+    if (window.gsap && window.ScrollTrigger) {
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add((time) => lenis.raf(time * 1000));
+      gsap.ticker.lagSmoothing(0);
+    }
+  }
+
+  function scrollTo(target) {
+    if (lenis) {
+      lenis.scrollTo(target, { duration: 1.2 });
+    } else if (typeof target === "string") {
+      document.querySelector(target)?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      target?.scrollIntoView({ behavior: "smooth" });
+    }
+  }
+
+  function initHero() {
+    if (typeof gsap === "undefined") return;
+    gsap.set("#hero .reveal", { opacity: 0, y: 24 });
+    gsap.to("#hero .reveal", {
+      opacity: 1,
+      y: 0,
+      duration: 0.9,
+      stagger: 0.12,
+      ease: "power3.out",
+      delay: 0.15,
+    });
+  }
+
+  function initScrollReveals() {
+    if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") return;
+    gsap.registerPlugin(ScrollTrigger);
+
+    document.querySelectorAll(".reveal-section").forEach((section) => {
+      const items = section.querySelectorAll(".reveal");
+      if (!items.length) return;
+      gsap.set(items, { opacity: 0, y: 28 });
+      gsap.to(items, {
+        opacity: 1,
+        y: 0,
+        duration: 0.8,
+        stagger: 0.08,
+        ease: "power3.out",
+        scrollTrigger: {
+          trigger: section,
+          start: "top 75%",
+          once: true,
+        },
+      });
+    });
+  }
+
+  /**
+   * Animates a numeric value inside `el` from its current displayed value to `to`,
+   * formatting with `decimals` decimal places along the way.
+   */
+  function animateNumber(el, to, decimals = 0, duration = 0.5) {
+    if (!el) return;
+    if (typeof gsap === "undefined") {
+      el.textContent = to.toFixed(decimals);
+      return;
+    }
+    const from = parseFloat(el.textContent.replace(/,/g, "")) || 0;
+    const proxy = { value: from };
+    gsap.to(proxy, {
+      value: to,
+      duration,
+      ease: "power2.out",
+      onUpdate: () => {
+        el.textContent = proxy.value.toLocaleString("en-IN", {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+        });
+      },
+    });
+  }
+
+  function fadeSwap(el, updateFn) {
+    if (typeof gsap === "undefined") {
+      updateFn();
+      return;
+    }
+    gsap.timeline()
+      .to(el, { opacity: 0, y: -6, duration: 0.18, ease: "power1.in" })
+      .call(updateFn)
+      .to(el, { opacity: 1, y: 0, duration: 0.25, ease: "power1.out" });
+  }
+
+  function init() {
+    initLenis();
+    initHero();
+    initScrollReveals();
+  }
+
+  return { init, scrollTo, animateNumber, fadeSwap };
+})();

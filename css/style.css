@@ -1,0 +1,58 @@
+/* Hand-written overrides that sit outside Tailwind's utility scan
+   (the Play CDN only JIT-compiles classes it finds in the DOM / the
+   inline <style type="text/tailwindcss"> block, not this file). */
+
+html {
+  scroll-behavior: auto; /* Lenis drives smooth scroll instead */
+}
+
+body {
+  overflow-x: hidden;
+}
+
+/* Lenis recommended baseline (https://github.com/darkroomengineering/lenis) */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Remove number input spinners for a cleaner, premium input feel */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
+
+/* Keep a visible focus ring for keyboard users even where Tailwind's
+   default outline was removed via focus:outline-none */
+input:focus-visible,
+button:focus-visible {
+  outline: 2px solid #d9a94e;
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0b0a;
+}
+::-webkit-scrollbar-thumb {
+  background: #201f1c;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d9a94e;
+}

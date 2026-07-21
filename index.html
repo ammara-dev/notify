@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrueCost — What does it really cost?</title>
+  <meta name="description" content="A tool that shows you what your money really costs — not in rupees, but in hours of your life." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%8F%B3%3C/text%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://api.fontshare.com" />
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=general-sans@400,500,600&display=swap" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: { DEFAULT: "#0B0B0A", 800: "#16150F", 700: "#201F1C" },
+            paper: { DEFAULT: "#F5F1EB", muted: "#9A958C" },
+            gold: { DEFAULT: "#D9A94E", 400: "#E8C179", 600: "#B8863A" },
+          },
+          fontFamily: {
+            display: ['"Clash Display"', "sans-serif"],
+            sans: ['"General Sans"', "sans-serif"],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style type="text/tailwindcss">
+    .field-input {
+      @apply mt-2 w-full bg-ink-800 border border-ink-700 rounded-xl px-4 py-3 text-paper placeholder:text-paper-muted/60 focus:border-gold focus:outline-none transition-colors;
+    }
+    .mode-tab {
+      @apply text-paper-muted;
+    }
+  </style>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-ink text-paper font-sans antialiased selection:bg-gold selection:text-ink">
+
+  <!-- PRELOADER -->
+  <div id="preloader" class="fixed inset-0 flex items-center justify-center" style="background:#0B0B0A; z-index:9999;" role="status" aria-live="polite" aria-label="Loading">
+    <div id="preloader-scale" class="relative flex flex-col items-end" style="opacity:0;">
+      <div style="width:min(68vw, 720px);">
+        <svg id="preloader-svg" viewBox="0 0 700 260" class="w-full h-auto select-none" aria-hidden="true">
+          <text id="preloader-basetext" x="350" y="170" text-anchor="middle" class="font-display" style="font-weight:700; font-size:120px; fill:#4a4038;">TrueCost</text>
+        </svg>
+      </div>
+      <p id="preloader-pct" class="font-display mt-3 mr-1 text-[11px] md:text-xs tracking-wide" style="color:rgba(245,241,235,0.55);">loading…  0%</p>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section id="hero" class="min-h-screen flex flex-col justify-center px-6 md:px-12 relative">
+    <div class="max-w-4xl">
+      <p class="reveal font-sans text-gold text-sm md:text-base tracking-widest uppercase mb-6">TrueCost</p>
+      <h1 class="reveal font-display font-semibold text-5xl sm:text-6xl md:text-8xl leading-[0.95] text-paper">
+        What does it<br />really <span class="text-gold">cost?</span>
+      </h1>
+      <p class="reveal mt-8 max-w-xl text-lg md:text-xl text-paper-muted">
+        Not in rupees — in hours of your life. Enter what you earn once, then see the true price of anything.
+      </p>
+    </div>
+    <button id="scroll-cue" class="reveal absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-paper-muted hover:text-gold transition-colors" aria-label="Scroll to start">
+      <span class="text-xs uppercase tracking-widest">Scroll</span>
+      <i data-lucide="chevron-down" class="w-5 h-5 animate-bounce"></i>
+    </button>
+  </section>
+
+  <!-- QUICK SETUP -->
+  <section id="setup" class="reveal-section px-6 md:px-12 py-24 md:py-32 border-t border-ink-700">
+    <div class="max-w-2xl mx-auto">
+      <span class="reveal text-gold text-sm uppercase tracking-widest">Step one</span>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Tell us what an hour of you is worth.</h2>
+      <p class="reveal text-paper-muted mb-10">Ten seconds. Stored only in your browser — never sent anywhere.</p>
+
+      <div id="setup-saved-badge" class="hidden reveal mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-gold/30 bg-gold/5 px-5 py-4">
+        <i data-lucide="check-circle" class="w-5 h-5 text-gold shrink-0"></i>
+        <p class="text-paper text-sm md:text-base">Your rate is saved: <span id="saved-rate-display" class="font-semibold text-gold"></span></p>
+        <button id="edit-rate-btn" type="button" class="ml-auto text-sm text-paper-muted hover:text-gold underline underline-offset-4">Edit</button>
+      </div>
+
+      <form id="setup-form" class="reveal space-y-6">
+        <div class="flex gap-2 p-1 bg-ink-800 rounded-full w-fit">
+          <button type="button" data-mode="salary" class="mode-tab px-5 py-2 rounded-full text-sm font-medium transition-colors" aria-pressed="true">Monthly salary</button>
+          <button type="button" data-mode="hourly" class="mode-tab px-5 py-2 rounded-full text-sm font-medium transition-colors" aria-pressed="false">Hourly rate</button>
+        </div>
+
+        <div id="salary-fields" class="grid sm:grid-cols-3 gap-4">
+          <label class="block sm:col-span-1">
+            <span class="text-sm text-paper-muted">Monthly salary (₹)</span>
+            <input type="number" min="0" step="1" id="input-salary" placeholder="60000" class="field-input" />
+          </label>
+          <label class="block">
+            <span class="text-sm text-paper-muted">Hours / day</span>
+            <input type="number" min="1" max="24" step="0.5" id="input-hours-day" value="8" class="field-input" />
+          </label>
+          <label class="block">
+            <span class="text-sm text-paper-muted">Days / week</span>
+            <input type="number" min="1" max="7" step="1" id="input-days-week" value="5" class="field-input" />
+          </label>
+        </div>
+
+        <div id="hourly-fields" class="hidden grid gap-4">
+          <label class="block max-w-xs">
+            <span class="text-sm text-paper-muted">Hourly rate (₹)</span>
+            <input type="number" min="0" step="1" id="input-hourly-rate" placeholder="500" class="field-input" />
+          </label>
+        </div>
+
+        <p id="setup-error" class="hidden text-sm text-red-400"></p>
+
+        <button type="submit" class="inline-flex items-center gap-2 bg-gold text-ink font-semibold px-7 py-3.5 rounded-full hover:bg-gold-400 transition-colors">
+          Save my rate
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- LIVE CONVERTER -->
+  <section id="converter" class="reveal-section px-6 md:px-12 py-24 md:py-32 border-t border-ink-700">
+    <div id="converter-lock" class="max-w-2xl mx-auto text-center hidden">
+      <i data-lucide="lock" class="w-6 h-6 text-paper-muted mx-auto mb-4"></i>
+      <p class="text-paper-muted">Set your hourly rate above to see this come alive.</p>
+    </div>
+    <div id="converter-body" class="max-w-2xl mx-auto text-center">
+      <span class="reveal text-gold text-sm uppercase tracking-widest">Try it</span>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-10">Type any price.</h2>
+
+      <label class="reveal block relative max-w-sm mx-auto mb-12">
+        <span class="absolute left-5 top-1/2 -translate-y-1/2 text-2xl text-paper-muted">₹</span>
+        <input type="number" min="0" step="1" id="price-input" placeholder="1500" class="w-full bg-ink-800 border border-ink-700 rounded-2xl pl-11 pr-5 py-4 text-2xl text-center font-display text-paper focus:border-gold focus:outline-none transition-colors" />
+      </label>
+
+      <div class="reveal">
+        <div class="flex items-end justify-center gap-3 font-display font-semibold text-6xl md:text-8xl text-paper tabular-nums">
+          <span id="result-value">0</span>
+          <span id="result-unit" class="text-2xl md:text-3xl mb-2 md:mb-4 text-gold"></span>
+        </div>
+        <p id="result-line" class="mt-6 text-paper-muted text-lg max-w-md mx-auto min-h-[1.75rem]"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRESET GRID -->
+  <section id="presets" class="reveal-section px-6 md:px-12 py-24 md:py-32 border-t border-ink-700">
+    <div class="max-w-5xl mx-auto">
+      <span class="reveal text-gold text-sm uppercase tracking-widest">Common purchases</span>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-10">Or start with something familiar.</h2>
+      <div id="presets-grid" class="reveal grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"></div>
+    </div>
+  </section>
+
+  <!-- RECURRING COSTS -->
+  <section id="recurring" class="reveal-section px-6 md:px-12 py-24 md:py-32 border-t border-ink-700">
+    <div class="max-w-2xl mx-auto">
+      <span class="reveal text-gold text-sm uppercase tracking-widest">The quiet drain</span>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">What are you paying for, every month?</h2>
+      <p class="reveal text-paper-muted mb-10">Subscriptions and bills rarely feel expensive one at a time. Add a few and watch the year add up.</p>
+
+      <form id="sub-form" class="reveal flex flex-col sm:flex-row gap-3 mb-8">
+        <input type="text" id="sub-name" placeholder="e.g. Streaming service" class="field-input flex-1" maxlength="40" />
+        <input type="number" min="0" step="1" id="sub-price" placeholder="₹ / month" class="field-input sm:w-40" />
+        <button type="submit" class="inline-flex items-center justify-center gap-2 bg-ink-800 border border-ink-700 hover:border-gold text-paper px-5 py-3.5 rounded-xl transition-colors shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i> Add
+        </button>
+      </form>
+
+      <ul id="sub-list" class="reveal space-y-3 mb-8"></ul>
+
+      <div id="sub-total" class="reveal rounded-2xl border border-gold/30 bg-gold/5 px-6 py-6 hidden">
+        <p class="text-sm text-paper-muted uppercase tracking-widest mb-2">Per year, combined</p>
+        <p class="font-display font-semibold text-4xl md:text-5xl text-gold" id="sub-total-value"></p>
+        <p id="sub-total-line" class="text-paper-muted mt-3"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- DID YOU KNOW -->
+  <section id="facts" class="reveal-section px-6 md:px-12 py-24 md:py-32 border-t border-ink-700 bg-ink-800/40">
+    <div class="max-w-2xl mx-auto text-center">
+      <span class="reveal text-gold text-sm uppercase tracking-widest">Did you know</span>
+      <div class="reveal mt-6 min-h-[7rem] flex items-center justify-center">
+        <p id="fact-text" class="font-display text-xl md:text-2xl text-paper leading-snug"></p>
+      </div>
+      <div id="fact-dots" class="reveal flex justify-center gap-2 mt-6"></div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="px-6 md:px-12 py-20 border-t border-ink-700 text-center">
+    <p class="reveal font-display font-semibold text-2xl md:text-3xl text-paper max-w-lg mx-auto mb-6">Spend on purpose. Not by accident.</p>
+    <p class="reveal text-sm text-paper-muted max-w-md mx-auto mb-2">For reflection, not financial advice.</p>
+    <p class="reveal text-sm text-paper-muted max-w-md mx-auto flex items-center justify-center gap-2">
+      <i data-lucide="shield-check" class="w-4 h-4"></i> Nothing leaves your browser. No login, no tracking.
+    </p>
+    <p class="reveal text-xs text-paper-muted/60 mt-10">TrueCost — built for reflection.</p>
+  </footer>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+
+  <script src="js/preloader.js"></script>
+  <script src="js/copy.js"></script>
+  <script src="js/calculator.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/animations.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
