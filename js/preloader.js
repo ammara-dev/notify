@@ -38,7 +38,11 @@
 
   const VB_W = 700;
   const PERIOD = 180;
-  const AMPLITUDE = 7;
+  // Kept small relative to letter height: the ripple's own peak height
+  // reads as "already full" before the fill fraction actually reaches
+  // 100%, so a large amplitude makes the percentage counter and the
+  // visible fill drift out of sync over the back half of the animation.
+  const AMPLITUDE = 3;
   const PERIODS = 8;
   const DEPTH = 900;
   const FONT_SIZE = 120;
@@ -133,7 +137,10 @@
         startXFallback = VB_W / 2 - fullWidthFallback / 2;
       }
 
-      const buf = 2;
+      // Covers the wave's own ripple-peak overshoot (~1.5x amplitude) so the
+      // fill visually reaches each letter's true edge right as frac hits its
+      // target, instead of noticeably before or leaving a gap after.
+      const buf = AMPLITUDE * 1.5 + 1;
 
       const letterWaveYGroups = [];
       const letterWaveXGroups = [];
@@ -221,7 +228,14 @@
       }
 
       if (!reduceMotion) {
-        gsap.to(letterWaveXGroups, { x: -PERIOD, duration: 3.4, ease: "none", repeat: -1 });
+        // Each letter starts at a different point in the wave cycle so they
+        // ripple independently rather than all pulsing in perfect unison —
+        // the shared tween below then moves every letter by the same
+        // relative delta each loop, preserving that per-letter offset.
+        letterWaveXGroups.forEach((g, i) => {
+          gsap.set(g, { x: -(i / letters.length) * PERIOD });
+        });
+        gsap.to(letterWaveXGroups, { x: "-=" + PERIOD, duration: 3.4, ease: "none", repeat: -1 });
       }
 
       if (!reduceMotion) {
