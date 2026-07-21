@@ -33,7 +33,6 @@
   const baseText = document.getElementById("preloader-basetext");
   const svgNS = "http://www.w3.org/2000/svg";
 
-  const BASE_GRAY = "#4a4038";
   const GOLD = "#D9A94E";
 
   const VB_W = 700;
@@ -106,21 +105,23 @@
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       await nextPaint();
 
-      // Measure each letter's real rendered box directly off the SVG text
-      // engine (not Canvas 2D) via getExtentOfChar. Canvas's text shaping
-      // kerns custom display fonts slightly differently than native SVG
-      // <text> — for "TrueCost" in Clash Display that showed up as a
-      // visibly misaligned "r" and clipped-off tops on "T"/"C". Reading
-      // the extent straight from baseText guarantees the per-letter clips
-      // can never drift from what's actually painted.
+      // Horizontal position of each letter comes from getExtentOfChar on the
+      // real rendered baseText (not Canvas 2D) — Canvas's text shaping kerns
+      // custom display fonts slightly differently than native SVG <text>,
+      // which showed up as a visibly misaligned "r". Vertical bounds come
+      // from a separate getBBox() read below: getExtentOfChar's box turned
+      // out to use the font's full typographic ascent/descent rather than
+      // each glyph's actual ink, which left the fill visually out of sync
+      // with the percentage (looking barely-started at 22%, not-quite-done
+      // at 84%) since it was travelling through a lot of invisible padding.
       let charRects = null;
       if (typeof baseText.getExtentOfChar === "function") {
         try {
           charRects = WORD.split("").map((_, i) => {
             const r = baseText.getExtentOfChar(i);
-            return { x: r.x, y: r.y, width: r.width, height: r.height };
+            return { x: r.x, width: r.width };
           });
-          if (charRects.some((r) => !(r.width > 0) || !(r.height > 0))) charRects = null;
+          if (charRects.some((r) => !(r.width > 0))) charRects = null;
         } catch (e) {
           charRects = null;
         }
@@ -149,18 +150,9 @@
       svg.insertBefore(defs, baseText);
 
       const letters = WORD.split("").map((ch, i) => {
-        let x, capTop, descBottom;
-        if (charRects) {
-          const r = charRects[i];
-          x = r.x;
-          capTop = r.y;
-          descBottom = r.y + r.height;
-        } else {
-          x = startXFallback + measureCtx.measureText(WORD.slice(0, i)).width;
-          const m = measureCtx.measureText(ch);
-          capTop = TEXT_Y - m.actualBoundingBoxAscent;
-          descBottom = TEXT_Y + m.actualBoundingBoxDescent;
-        }
+        const x = charRects
+          ? charRects[i].x
+          : startXFallback + measureCtx.measureText(WORD.slice(0, i)).width;
 
         const clipPath = document.createElementNS(svgNS, "clipPath");
         clipPath.setAttribute("id", `preloader-clip-${i}`);
@@ -171,6 +163,12 @@
         clipText.textContent = ch;
         clipPath.appendChild(clipText);
         defs.appendChild(clipPath);
+
+        // Tight ink bounds for this exact glyph, read straight off its own
+        // rendered shape now that it's live in the document.
+        const bbox = clipText.getBBox();
+        const capTop = bbox.y;
+        const descBottom = bbox.y + bbox.height;
 
         const g = document.createElementNS(svgNS, "g");
         g.setAttribute("clip-path", `url(#preloader-clip-${i})`);
@@ -235,11 +233,11 @@
         letterWaveXGroups.forEach((g, i) => {
           gsap.set(g, { x: -(i / letters.length) * PERIOD });
         });
-        gsap.to(letterWaveXGroups, { x: "-=" + PERIOD, duration: 3.4, ease: "none", repeat: -1 });
+        gsap.to(letterWaveXGroups, { x: "-=" + PERIOD, duration: 4.2, ease: "none", repeat: -1 });
       }
 
       if (!reduceMotion) {
-        await gsap.to(progressState, { v: 92, duration: 4.2, ease: "sine.inOut", onUpdate: applyProgress });
+        await gsap.to(progressState, { v: 92, duration: 5.4, ease: "sine.inOut", onUpdate: applyProgress });
       } else {
         progressState.v = 92;
         applyProgress();
@@ -253,7 +251,7 @@
 
       await gsap.to(progressState, {
         v: 100,
-        duration: reduceMotion ? 0.2 : 0.6,
+        duration: reduceMotion ? 0.2 : 0.8,
         ease: "sine.out",
         onUpdate: applyProgress,
       });
@@ -268,7 +266,7 @@
         return;
       }
 
-      const SCALE_DURATION = 1.6;
+      const SCALE_DURATION = 2.0;
       const tl = gsap.timeline();
       tl.set(overlay, { pointerEvents: "none" })
         .to(pctEl, { opacity: 0, duration: 0.25, ease: "sine.inOut" }, 0)
