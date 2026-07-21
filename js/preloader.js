@@ -3,12 +3,32 @@
  * letter by letter, with a rising liquid wave, then zooms/fades away to
  * reveal the page underneath. Vanilla JS + GSAP only — no framework.
  *
- * Ported from a React/GSAP component. Kept: per-letter wave-fill clipping,
- * measured directly off the rendered SVG text (the actual visual mechanic),
- * and the closing zoom/fade.
- * Dropped: the other site's React Context "handoff to a smiley" step and
- * its letter-specific zoom target — neither has an equivalent here, so the
+ * Ported from a React/GSAP component. Kept: per-letter wave-fill clipping
+ * (the actual visual mechanic) and the closing zoom/fade. Dropped: the
+ * other site's React Context "handoff to a smiley" step and its
+ * letter-specific zoom target — neither has an equivalent here, so the
  * zoom simply converges on the word's own center.
+ *
+ * Measurement is a deliberate hybrid, tuned after two failed attempts:
+ *  - Horizontal position per letter comes from SVG's getExtentOfChar on the
+ *    real rendered baseText. Canvas 2D text shaping kerns this custom
+ *    display font slightly differently than native SVG <text>, which
+ *    showed up as a visibly misaligned "r".
+ *  - Vertical ink bounds per letter come from Canvas 2D's
+ *    actualBoundingBoxAscent/Descent instead. SVG's getBBox()/
+ *    getExtentOfChar turned out to return the same generic box for every
+ *    character in this font (font-level metrics, not glyph-specific ink),
+ *    which is fine for a monospaced cap-height word but breaks badly for a
+ *    word mixing tall caps ("T", "C") with short x-height letters ("r",
+ *    "u", "e", "o", "s") — the short letters looked fully filled well
+ *    before the tall ones ever finished.
+ *  - Each letter still gets its own independent water level (required for
+ *    all of them to look empty at 0% and full at 100% regardless of their
+ *    own height), but they're no longer each wrapped in their own
+ *    dynamically-created <clipPath> — 8 independent clip-paths proved
+ *    unreliable in this engine (some letters silently never got their fill
+ *    applied). Instead there's one clip-path shaped to the whole word,
+ *    applied once to a group containing all 8 independently-animated fills.
  *
  * On completion (or on any failure — this must never leave the site stuck
  * behind an opaque overlay) it sets `window.__truecostPreloaderDone = true`
@@ -36,12 +56,8 @@
   const GOLD = "#D9A94E";
 
   const VB_W = 700;
-  const PERIOD = 180;
-  // Kept small relative to letter height: the ripple's own peak height
-  // reads as "already full" before the fill fraction actually reaches
-  // 100%, so a large amplitude makes the percentage counter and the
-  // visible fill drift out of sync over the back half of the animation.
-  const AMPLITUDE = 3;
+  const PERIOD = 130;
+  const AMPLITUDE = 6;
   const PERIODS = 8;
   const DEPTH = 900;
   const FONT_SIZE = 120;
@@ -105,73 +121,63 @@
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
       await nextPaint();
 
-      // Horizontal position of each letter comes from getExtentOfChar on the
-      // real rendered baseText (not Canvas 2D) — Canvas's text shaping kerns
-      // custom display fonts slightly differently than native SVG <text>,
-      // which showed up as a visibly misaligned "r". Vertical bounds come
-      // from a separate getBBox() read below: getExtentOfChar's box turned
-      // out to use the font's full typographic ascent/descent rather than
-      // each glyph's actual ink, which left the fill visually out of sync
-      // with the percentage (looking barely-started at 22%, not-quite-done
-      // at 84%) since it was travelling through a lot of invisible padding.
-      let charRects = null;
+      // Horizontal position per letter — from the real rendered baseText.
+      let charX = null;
       if (typeof baseText.getExtentOfChar === "function") {
         try {
-          charRects = WORD.split("").map((_, i) => {
-            const r = baseText.getExtentOfChar(i);
-            return { x: r.x, width: r.width };
-          });
-          if (charRects.some((r) => !(r.width > 0))) charRects = null;
+          charX = WORD.split("").map((_, i) => baseText.getExtentOfChar(i).x);
         } catch (e) {
-          charRects = null;
+          charX = null;
         }
       }
 
-      // Fallback for the rare browser without getExtentOfChar support —
-      // less precise, but keeps the preloader working rather than throwing.
-      let measureCtx, fullWidthFallback, startXFallback;
-      if (!charRects) {
-        const measureCanvas = document.createElement("canvas");
-        measureCtx = measureCanvas.getContext("2d");
-        measureCtx.font = `700 ${FONT_SIZE}px ${fontFamily}`;
-        fullWidthFallback = measureCtx.measureText(WORD).width;
-        startXFallback = VB_W / 2 - fullWidthFallback / 2;
-      }
+      // Vertical ink bounds per letter — from Canvas 2D, which is spec'd to
+      // give the tight per-glyph box (see file header for why).
+      const measureCanvas = document.createElement("canvas");
+      const measureCtx = measureCanvas.getContext("2d");
+      measureCtx.font = `700 ${FONT_SIZE}px ${fontFamily}`;
+      const fullWidth = measureCtx.measureText(WORD).width;
+      const startXFallback = VB_W / 2 - fullWidth / 2;
 
-      // Covers the wave's own ripple-peak overshoot (~1.5x amplitude) so the
-      // fill visually reaches each letter's true edge right as frac hits its
-      // target, instead of noticeably before or leaving a gap after.
-      const buf = AMPLITUDE * 1.5 + 1;
+      // Single, reliable clip source: one clone of the full word. baseText
+      // itself stays as the visible gray layer, untouched.
+      const defs = document.createElementNS(svgNS, "defs");
+      const clipPath = document.createElementNS(svgNS, "clipPath");
+      clipPath.setAttribute("id", "preloader-word-clip");
+      const clipText = document.createElementNS(svgNS, "text");
+      clipText.setAttribute("x", VB_W / 2);
+      clipText.setAttribute("y", TEXT_Y);
+      clipText.setAttribute("text-anchor", "middle");
+      clipText.setAttribute("style", `font-weight:700; font-size:${FONT_SIZE}px; font-family:${fontFamily};`);
+      clipText.textContent = WORD;
+      clipPath.appendChild(clipText);
+      defs.appendChild(clipPath);
+      svg.insertBefore(defs, baseText);
+
+      // The wave's ripple-peak deviation from its own waterline, measured
+      // directly off the actual path geometry rather than derived
+      // analytically. This is what keeps the visible fill starting at
+      // exactly 0% and finishing at exactly 100%, in sync with the
+      // percentage counter, no matter how big AMPLITUDE is made.
+      const waveProbe = document.createElementNS(svgNS, "path");
+      waveProbe.setAttribute("d", WAVE_PATH_D);
+      svg.appendChild(waveProbe);
+      const buf = -waveProbe.getBBox().y;
+      svg.removeChild(waveProbe);
+
+      const fillGroup = document.createElementNS(svgNS, "g");
+      fillGroup.setAttribute("clip-path", "url(#preloader-word-clip)");
+      svg.appendChild(fillGroup);
 
       const letterWaveYGroups = [];
       const letterWaveXGroups = [];
 
-      const defs = document.createElementNS(svgNS, "defs");
-      svg.insertBefore(defs, baseText);
-
       const letters = WORD.split("").map((ch, i) => {
-        const x = charRects
-          ? charRects[i].x
-          : startXFallback + measureCtx.measureText(WORD.slice(0, i)).width;
+        const x = charX ? charX[i] : startXFallback + measureCtx.measureText(WORD.slice(0, i)).width;
+        const m = measureCtx.measureText(ch);
+        const capTop = TEXT_Y - m.actualBoundingBoxAscent;
+        const descBottom = TEXT_Y + m.actualBoundingBoxDescent;
 
-        const clipPath = document.createElementNS(svgNS, "clipPath");
-        clipPath.setAttribute("id", `preloader-clip-${i}`);
-        const clipText = document.createElementNS(svgNS, "text");
-        clipText.setAttribute("x", x);
-        clipText.setAttribute("y", TEXT_Y);
-        clipText.setAttribute("style", `font-weight:700; font-size:${FONT_SIZE}px; font-family:${fontFamily};`);
-        clipText.textContent = ch;
-        clipPath.appendChild(clipText);
-        defs.appendChild(clipPath);
-
-        // Tight ink bounds for this exact glyph, read straight off its own
-        // rendered shape now that it's live in the document.
-        const bbox = clipText.getBBox();
-        const capTop = bbox.y;
-        const descBottom = bbox.y + bbox.height;
-
-        const g = document.createElementNS(svgNS, "g");
-        g.setAttribute("clip-path", `url(#preloader-clip-${i})`);
         const waveY = document.createElementNS(svgNS, "g");
         waveY.setAttribute("transform", `translate(0, ${SSR_SAFE_WATER_LOW})`);
         const waveX = document.createElementNS(svgNS, "g");
@@ -180,8 +186,7 @@
         path.setAttribute("fill", GOLD);
         waveX.appendChild(path);
         waveY.appendChild(waveX);
-        g.appendChild(waveY);
-        svg.appendChild(g);
+        fillGroup.appendChild(waveY);
         letterWaveYGroups.push(waveY);
         letterWaveXGroups.push(waveX);
 
@@ -195,18 +200,16 @@
         };
       });
 
-      const tyForLetter = (l, frac) => l.waterBottom + (l.waterTop - l.waterBottom) * frac;
-
       const overallCapTop = Math.min(...letters.map((l) => l.capTop));
       const overallDescBottom = Math.max(...letters.map((l) => l.descBottom));
       const minX = Math.min(...letters.map((l) => l.x));
-      const maxX = charRects
-        ? Math.max(...charRects.map((r) => r.x + r.width))
-        : minX + fullWidthFallback;
+      const maxX = minX + fullWidth;
       svg.setAttribute(
         "viewBox",
         `${minX - VIEWBOX_PAD} ${overallCapTop - VIEWBOX_PAD} ${maxX - minX + VIEWBOX_PAD * 2} ${overallDescBottom - overallCapTop + VIEWBOX_PAD * 2}`
       );
+
+      const tyForLetter = (l, frac) => l.waterBottom + (l.waterTop - l.waterBottom) * frac;
 
       const progressState = { v: 0 };
       const applyProgress = () => {
@@ -233,7 +236,7 @@
         letterWaveXGroups.forEach((g, i) => {
           gsap.set(g, { x: -(i / letters.length) * PERIOD });
         });
-        gsap.to(letterWaveXGroups, { x: "-=" + PERIOD, duration: 4.2, ease: "none", repeat: -1 });
+        gsap.to(letterWaveXGroups, { x: "-=" + PERIOD, duration: 3.2, ease: "none", repeat: -1 });
       }
 
       if (!reduceMotion) {
