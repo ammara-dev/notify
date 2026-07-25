@@ -4,10 +4,12 @@
  * reveal the page underneath. Vanilla JS + GSAP only — no framework.
  *
  * Ported from a React/GSAP component. Kept: per-letter wave-fill clipping
- * (the actual visual mechanic) and the closing zoom/fade. Dropped: the
- * other site's React Context "handoff to a smiley" step and its
- * letter-specific zoom target — neither has an equivalent here, so the
- * zoom simply converges on the word's own center.
+ * (the actual visual mechanic), the closing zoom/fade, and the zoom
+ * converging on one specific letter's measured position (here, the
+ * closing "t" of "TrueCost") rather than a generic centered scale.
+ * Dropped: the other site's React Context "handoff to a smiley" step —
+ * TrueCost's preloader has no such element to hand off to, so the overlay
+ * just fades away to reveal the page underneath once the zoom is under way.
  *
  * Measurement is a deliberate hybrid, tuned after two failed attempts:
  *  - Horizontal position per letter comes from SVG's getExtentOfChar on the
@@ -63,6 +65,7 @@
   const FONT_SIZE = 120;
   const TEXT_Y = 170;
   const WORD = "TrueCost";
+  const T_INDEX = WORD.indexOf("t"); // closing "t" — the letter the closing zoom converges on
   const VIEWBOX_PAD = 24;
   const SSR_SAFE_WATER_LOW = 700;
 
@@ -193,6 +196,7 @@
         return {
           ch,
           x,
+          width: m.width,
           waterBottom: descBottom + buf,
           waterTop: capTop - buf,
           capTop,
@@ -269,9 +273,31 @@
         return;
       }
 
+      // Zoom converges on the closing "t" glyph — computed directly from
+      // its own measured position/size, so the closing zoom reads as
+      // pulling away from a specific point in the word rather than a
+      // generic centered scale. Falls back to a centered zoom if anything
+      // about the measurement isn't available.
+      let originX = "50%";
+      let originY = "50%";
+      try {
+        const tLetter = letters[T_INDEX];
+        const svgRect = svg.getBoundingClientRect();
+        const scaleRect = scaleEl.getBoundingClientRect();
+        const vb = svg.getAttribute("viewBox").split(" ").map(Number);
+        const unitPx = svgRect.width / vb[2];
+        const cx = tLetter.x + tLetter.width / 2;
+        const cy = (tLetter.capTop + TEXT_Y) / 2;
+        originX = `${(svgRect.left - scaleRect.left) + (cx - vb[0]) * unitPx}px`;
+        originY = `${(svgRect.top - scaleRect.top) + (cy - vb[1]) * unitPx}px`;
+      } catch (e) {
+        // fall back to a centered zoom
+      }
+
       const SCALE_DURATION = 2.0;
       const tl = gsap.timeline();
       tl.set(overlay, { pointerEvents: "none" })
+        .set(scaleEl, { transformOrigin: `${originX} ${originY}` })
         .to(pctEl, { opacity: 0, duration: 0.25, ease: "sine.inOut" }, 0)
         .to(scaleEl, { scale: 4.5, opacity: 0, duration: SCALE_DURATION, ease: "sine.inOut" }, 0)
         .to(overlay, { opacity: 0, duration: SCALE_DURATION - 0.4, ease: "sine.inOut" }, SCALE_DURATION * 0.4);
