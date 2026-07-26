@@ -100,9 +100,38 @@ button:focus-visible {
 }
 #site-nav .nav-link {
   opacity: 0;
-  transition: opacity 250ms ease-in-out;
+  color: #f5f1eb; /* paper */
+  transition: opacity 250ms ease-in-out, color 450ms cubic-bezier(0.65, 0, 0.35, 1);
+  transition-delay: 0s, 0s; /* order matches transition-property above: opacity, color */
 }
 #site-nav[data-open="true"] .nav-link {
   opacity: 1;
-  transition-delay: 150ms;
+  /* Only the opacity fade-in gets the stagger delay; the hover color-swap
+     (also listed on .nav-link's transition) must stay instant, or hovering
+     right after the menu opens would feel laggy. */
+  transition-delay: 150ms, 0s;
+}
+
+/* Hover fill: a full-block layer that wipes down from the top on hover-in
+   and retracts back up toward the top on hover-out. Keeping a single
+   transform-origin means the "unfill" is just the reverse of the "fill" —
+   each link animates independently, so swapping between links never needs
+   to coordinate two elements. */
+#site-nav .nav-link::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: #d9a94e; /* gold */
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 450ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+#site-nav .nav-link:hover::before,
+#site-nav .nav-link:focus-visible::before {
+  transform: scaleY(1);
+}
+#site-nav .nav-link:hover,
+#site-nav .nav-link:focus-visible {
+  color: #0b0b0a; /* ink, for contrast against the gold fill */
 }

@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TrueCost — What does it really cost?</title>
-  <meta name="description" content="A tool that shows you what your money really costs — not in rupees, but in hours of your life." />
+  <title>TrueCost â€” What does it really cost?</title>
+  <meta name="description" content="A tool that shows you what your money really costs â€” not in rupees, but in hours of your life." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%8F%B3%3C/text%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://api.fontshare.com" />
@@ -49,7 +49,7 @@
           <text id="preloader-basetext" x="350" y="170" text-anchor="middle" class="font-display" style="font-weight:700; font-size:120px; fill:#4a4038;">TrueCost</text>
         </svg>
       </div>
-      <p id="preloader-pct" class="font-display mt-3 mr-1 text-[11px] md:text-xs tracking-wide" style="color:rgba(245,241,235,0.55);">loading…  0%</p>
+      <p id="preloader-pct" class="font-display mt-3 mr-1 text-[11px] md:text-xs tracking-wide" style="color:rgba(245,241,235,0.55);">loadingâ€¦  0%</p>
     </div>
   </div>
 
@@ -65,12 +65,12 @@
     </button>
 
     <nav id="site-nav" data-open="false" aria-hidden="true"
-      class="absolute inset-0 z-40 flex flex-col items-center justify-center gap-6 md:gap-8 bg-ink-800 pointer-events-none">
-      <a href="#setup" class="nav-link font-display text-3xl md:text-5xl font-semibold text-paper hover:text-gold transition-colors">Set your rate</a>
-      <a href="#converter" class="nav-link font-display text-3xl md:text-5xl font-semibold text-paper hover:text-gold transition-colors">Try it</a>
-      <a href="#presets" class="nav-link font-display text-3xl md:text-5xl font-semibold text-paper hover:text-gold transition-colors">Common purchases</a>
-      <a href="#recurring" class="nav-link font-display text-3xl md:text-5xl font-semibold text-paper hover:text-gold transition-colors">Recurring costs</a>
-      <a href="#facts" class="nav-link font-display text-3xl md:text-5xl font-semibold text-paper hover:text-gold transition-colors">Did you know</a>
+      class="absolute inset-0 z-40 flex flex-col bg-ink-800 pointer-events-none">
+      <a href="#setup" class="nav-link relative flex-1 w-full flex items-center justify-center overflow-hidden font-display text-3xl md:text-5xl font-semibold"><span class="nav-link-text relative z-10">Set your rate</span></a>
+      <a href="#converter" class="nav-link relative flex-1 w-full flex items-center justify-center overflow-hidden font-display text-3xl md:text-5xl font-semibold"><span class="nav-link-text relative z-10">Try it</span></a>
+      <a href="#presets" class="nav-link relative flex-1 w-full flex items-center justify-center overflow-hidden font-display text-3xl md:text-5xl font-semibold"><span class="nav-link-text relative z-10">Common purchases</span></a>
+      <a href="#recurring" class="nav-link relative flex-1 w-full flex items-center justify-center overflow-hidden font-display text-3xl md:text-5xl font-semibold"><span class="nav-link-text relative z-10">Recurring costs</span></a>
+      <a href="#facts" class="nav-link relative flex-1 w-full flex items-center justify-center overflow-hidden font-display text-3xl md:text-5xl font-semibold"><span class="nav-link-text relative z-10">Did you know</span></a>
     </nav>
 
     <div class="max-w-4xl">
@@ -79,7 +79,7 @@
         What does it<br />really <span class="text-gold">cost?</span>
       </h1>
       <p class="reveal mt-8 max-w-xl text-lg md:text-xl text-paper-muted">
-        Not in rupees — in hours of your life. Enter what you earn once, then see the true price of anything.
+        Not in rupees â€” in hours of your life. Enter what you earn once, then see the true price of anything.
       </p>
     </div>
     <button id="scroll-cue" class="reveal absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-paper-muted hover:text-gold transition-colors" aria-label="Scroll to start">
@@ -93,7 +93,7 @@
     <div class="max-w-2xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">Step one</span>
       <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Tell us what an hour of you is worth.</h2>
-      <p class="reveal text-paper-muted mb-10">Ten seconds. Stored only in your browser — never sent anywhere.</p>
+      <p class="reveal text-paper-muted mb-10">Ten seconds. Stored only in your browser â€” never sent anywhere.</p>
 
       <div id="setup-saved-badge" class="hidden reveal mb-8 flex flex-wrap items-center gap-3 rounded-2xl border border-gold/30 bg-gold/5 px-5 py-4">
         <i data-lucide="check-circle" class="w-5 h-5 text-gold shrink-0"></i>
@@ -109,7 +109,7 @@
 
         <div id="salary-fields" class="grid sm:grid-cols-3 gap-4">
           <label class="block sm:col-span-1">
-            <span class="text-sm text-paper-muted">Monthly salary (₹)</span>
+            <span class="text-sm text-paper-muted">Monthly salary (â‚¹)</span>
             <input type="number" min="0" step="1" id="input-salary" placeholder="60000" class="field-input" />
           </label>
           <label class="block">
@@ -124,7 +124,7 @@
 
         <div id="hourly-fields" class="hidden grid gap-4">
           <label class="block max-w-xs">
-            <span class="text-sm text-paper-muted">Hourly rate (₹)</span>
+            <span class="text-sm text-paper-muted">Hourly rate (â‚¹)</span>
             <input type="number" min="0" step="1" id="input-hourly-rate" placeholder="500" class="field-input" />
           </label>
         </div>
@@ -150,7 +150,7 @@
       <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-10">Type any price.</h2>
 
       <label class="reveal block relative max-w-sm mx-auto mb-12">
-        <span class="absolute left-5 top-1/2 -translate-y-1/2 text-2xl text-paper-muted">₹</span>
+        <span class="absolute left-5 top-1/2 -translate-y-1/2 text-2xl text-paper-muted">â‚¹</span>
         <input type="number" min="0" step="1" id="price-input" placeholder="1500" class="w-full bg-ink-800 border border-ink-700 rounded-2xl pl-11 pr-5 py-4 text-2xl text-center font-display text-paper focus:border-gold focus:outline-none transition-colors" />
       </label>
 
@@ -182,7 +182,7 @@
 
       <form id="sub-form" class="reveal flex flex-col sm:flex-row gap-3 mb-8">
         <input type="text" id="sub-name" placeholder="e.g. Streaming service" class="field-input flex-1" maxlength="40" />
-        <input type="number" min="0" step="1" id="sub-price" placeholder="₹ / month" class="field-input sm:w-40" />
+        <input type="number" min="0" step="1" id="sub-price" placeholder="â‚¹ / month" class="field-input sm:w-40" />
         <button type="submit" class="inline-flex items-center justify-center gap-2 bg-ink-800 border border-ink-700 hover:border-gold text-paper px-5 py-3.5 rounded-xl transition-colors shrink-0">
           <i data-lucide="plus" class="w-4 h-4"></i> Add
         </button>
@@ -216,7 +216,7 @@
     <p class="reveal text-sm text-paper-muted max-w-md mx-auto flex items-center justify-center gap-2">
       <i data-lucide="shield-check" class="w-4 h-4"></i> Nothing leaves your browser. No login, no tracking.
     </p>
-    <p class="reveal text-xs text-paper-muted/60 mt-10">TrueCost — built for reflection.</p>
+    <p class="reveal text-xs text-paper-muted/60 mt-10">TrueCost â€” built for reflection.</p>
   </footer>
 
   <script src="https://unpkg.com/lucide@latest"></script>
