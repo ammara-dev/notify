@@ -125,20 +125,6 @@
     });
   }
 
-  function initHeroBlobs() {
-    if (typeof gsap === "undefined") return;
-    document.querySelectorAll(".hero-blob").forEach((el, i) => {
-      gsap.to(el, {
-        x: (i % 2 === 0 ? 1 : -1) * 40,
-        y: (i % 2 === 0 ? -1 : 1) * 30,
-        duration: 9 + i * 2,
-        ease: "sine.inOut",
-        yoyo: true,
-        repeat: -1,
-      });
-    });
-  }
-
   // Grid stays fully hidden (opacity 0, set in CSS) until the pointer first
   // moves over the hero, then a spotlight mask follows the cursor — smoothed
   // with quickTo so it trails slightly rather than snapping frame to frame.
@@ -176,6 +162,71 @@
       revealed = false;
       gsap.to(grid, { opacity: 0, duration: 0.6, ease: "power2.out" });
     });
+  }
+
+  // Wraps every non-space character under `root` in its own span, recursing
+  // into child elements (so the gold "VU LMS" span keeps its own color —
+  // its letters just get split too, inheriting that color) and leaving
+  // spaces as plain text so word spacing/wrapping stays untouched. Returns
+  // the flat list of letter spans in reading order, ready to animate.
+  function splitLetters(root) {
+    const letters = [];
+    function walk(node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const frag = document.createDocumentFragment();
+        node.textContent.split("").forEach((ch) => {
+          if (ch === " ") {
+            frag.appendChild(document.createTextNode(" "));
+            return;
+          }
+          const span = document.createElement("span");
+          span.className = "jumble-letter";
+          span.textContent = ch;
+          frag.appendChild(span);
+          letters.push(span);
+        });
+        node.replaceWith(frag);
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        Array.from(node.childNodes).forEach(walk);
+      }
+    }
+    Array.from(root.childNodes).forEach(walk);
+    return letters;
+  }
+
+  // Splits the heading into letters up front, then — the first time the
+  // user scrolls at all — lets them scatter (random offset/rotation, close
+  // enough together to overlap) and settle back into their normal reading
+  // position. One-shot: it's an entrance flourish, not something that
+  // replays on every scroll. The paragraph is never touched.
+  function initHeroHeadingJumble() {
+    if (typeof gsap === "undefined") return;
+    const heading = document.getElementById("hero-heading");
+    if (!heading) return;
+
+    const letters = splitLetters(heading);
+    if (!letters.length) return;
+
+    function playJumble() {
+      gsap.fromTo(
+        letters,
+        {
+          x: () => gsap.utils.random(-36, 36),
+          y: () => gsap.utils.random(-26, 26),
+          rotate: () => gsap.utils.random(-20, 20),
+        },
+        {
+          x: 0,
+          y: 0,
+          rotate: 0,
+          duration: 0.9,
+          ease: "power3.out",
+          stagger: { each: 0.012, from: "random" },
+        }
+      );
+    }
+
+    window.addEventListener("scroll", playJumble, { once: true, passive: true });
   }
 
   // ---------- Notification preview cards ----------
@@ -538,8 +589,8 @@
     // animates in while it's still hidden behind the splash overlay.
     const startAnimations = () => {
       Animations.init();
-      initHeroBlobs();
       initHeroGrid();
+      initHeroHeadingJumble();
     };
     if (window.__vulmsPreloaderDone) {
       startAnimations();

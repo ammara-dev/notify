@@ -137,20 +137,28 @@ button:focus-visible {
   color: #0b0b0a; /* ink, for contrast against the gold fill */
 }
 
-/* Hero background grid: invisible until the pointer moves over the hero,
-   then only a spotlight around the cursor uncovers it — everything outside
-   that circle stays masked to transparent. main.js drives --spot-x/--spot-y
-   (smoothed via GSAP quickTo) and toggles opacity on first/last pointer
-   contact; the mask itself is pure CSS so it never fights the JS for
-   control of position vs. visibility. */
+/* Hero background grid: invisible against the solid black hero until the
+   pointer moves over it, then only a spotlight around the cursor uncovers
+   it, in gold (the secondary brand color) — everything outside that circle
+   stays masked to transparent, so the rest of the hero never changes.
+   main.js drives --spot-x/--spot-y (smoothed via GSAP quickTo) and toggles
+   opacity on first/last pointer contact; the mask itself is pure CSS so it
+   never fights the JS for control of position vs. visibility. */
 .hero-grid {
   --spot-x: 50%;
   --spot-y: 50%;
   opacity: 0;
   background-image:
-    linear-gradient(to right, rgba(245, 241, 235, 0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(245, 241, 235, 0.09) 1px, transparent 1px);
+    linear-gradient(to right, rgba(217, 169, 78, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(217, 169, 78, 0.22) 1px, transparent 1px);
   background-size: 44px 44px;
   -webkit-mask-image: radial-gradient(circle 260px at var(--spot-x) var(--spot-y), #000 0%, transparent 100%);
   mask-image: radial-gradient(circle 260px at var(--spot-x) var(--spot-y), #000 0%, transparent 100%);
+}
+
+/* Per-letter spans the hero heading is split into (see main.js splitLetters) —
+   inline-block so GSAP's x/y/rotate transforms move each glyph independently
+   without reflowing its neighbors or breaking the line's natural wrapping. */
+.jumble-letter {
+  display: inline-block;
 }
