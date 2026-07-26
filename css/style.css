@@ -156,16 +156,3 @@ button:focus-visible {
   mask-image: radial-gradient(circle 260px at var(--spot-x) var(--spot-y), #000 0%, transparent 100%);
 }
 
-/* Word/letter spans the hero heading is split into (see main.js
-   splitLetters). .jumble-word is nowrap so a line can only break at real
-   spaces — without it, adjacent per-letter inline-blocks can pick up an
-   implicit break opportunity between them and split words mid-letter.
-   .jumble-letter is inline-block so GSAP's x/y/rotate transforms move each
-   glyph independently without reflowing its neighbors. */
-.jumble-word {
-  display: inline-block;
-  white-space: nowrap;
-}
-.jumble-letter {
-  display: inline-block;
-}
