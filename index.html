@@ -279,6 +279,12 @@
     </div>
   </footer>
 
+  <!-- Custom cursor: decorative only, so it's aria-hidden and pointer-events
+       is set in CSS — it never intercepts clicks, drags, or text selection.
+       js/main.js only activates it (and hides the native cursor) on devices
+       it confirms have a fine pointer; everywhere else this sits inert. -->
+  <div id="custom-cursor" aria-hidden="true"><span class="custom-cursor-dot"></span></div>
+
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>

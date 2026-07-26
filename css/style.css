@@ -4,6 +4,8 @@
 
 html {
   scroll-behavior: auto; /* Lenis drives smooth scroll instead */
+  scrollbar-width: thin; /* Firefox: closest equivalent to the WebKit rules below */
+  scrollbar-color: #d9a94e transparent; /* thumb, track — gold accent, minimal track */
 }
 
 body {
@@ -43,18 +45,28 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+/* Custom scrollbar: gold (the site's one brand accent) thumb, inset within
+   a transparent track via a transparent border + padding-box background
+   clip — the border area never gets the thumb's background color, so the
+   visible pill sits a couple pixels shy of the full 10px gutter instead of
+   filling it edge to edge. That inset is what makes the track read as
+   "minimal" (it's just the page background showing through) rather than a
+   separate visible bar. */
 ::-webkit-scrollbar {
   width: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0b0a;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #201f1c;
+  background-color: #d9a94e; /* gold */
+  background-clip: padding-box;
+  border: 2px solid transparent;
   border-radius: 999px;
+  transition: background-color 200ms ease;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #d9a94e;
+  background-color: #e8c179; /* gold-400 — same brighten-on-hover shade as .btn-primary */
 }
 
 /* Hero nav: hamburger <-> X morph and the top-to-bottom slide-down panel.
@@ -188,5 +200,54 @@ button:focus-visible {
   background-color: #d9a94e; /* gold */
   -webkit-mask-image: radial-gradient(circle 60px at calc(var(--spot-x) + 90px) calc(var(--spot-y) + 90px), #000 100%, transparent 100%);
   mask-image: radial-gradient(circle 60px at calc(var(--spot-x) + 90px) calc(var(--spot-y) + 90px), #000 100%, transparent 100%);
+}
+
+/* Custom cursor: only ever shown on devices main.js confirms have a fine
+   pointer, real hover support, and no reduced-motion preference — the
+   "has-custom-cursor" class on <html> is the single switch that both hides
+   the native cursor everywhere and reveals this dot, so the two can never
+   show at once, and anything else (touch, coarse pointer) is untouched.
+   Split into two elements on purpose: #custom-cursor only ever carries
+   position (its x/y are written directly by GSAP quickTo every frame, with
+   no CSS transition on transform — trailing/easing is GSAP's job, not
+   CSS's), while .custom-cursor-dot carries the hover scale/color swap on
+   its own independent transition. Combining both concerns into one
+   transform/transition would make the CSS transition fight GSAP's
+   per-frame position updates and read as laggy. */
+html.has-custom-cursor,
+html.has-custom-cursor * {
+  cursor: none !important;
+}
+#custom-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 100;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+#custom-cursor.is-visible {
+  opacity: 1;
+}
+.custom-cursor-dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -9px; /* center the dot on the tracked point */
+  border-radius: 50%;
+  background-color: #d9a94e; /* gold — secondary/accent brand color */
+  transition: transform 200ms ease, background-color 200ms ease, border-color 200ms ease;
+}
+/* Hovering an interactive element swaps the filled dot for a larger
+   outlined ring rather than just scaling the fill, so it stays legible
+   over both light and dark surfaces instead of turning into a big gold
+   blob over whatever it's hovering. */
+#custom-cursor.is-active .custom-cursor-dot {
+  transform: scale(2.4);
+  background-color: transparent;
+  border: 1.5px solid #d9a94e;
 }
 

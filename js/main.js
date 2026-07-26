@@ -183,6 +183,66 @@
     bindPointerSpotlight(wrap, spot, 0.35);
   }
 
+  // ---------- Custom cursor ----------
+
+  // Desktop-only trailing dot, gated on an actual capability check rather
+  // than screen width — a fine pointer with real hover support is what a
+  // mouse cursor needs, and reduced-motion opts out of the trailing
+  // animation entirely. Nothing here runs at all if any of those don't
+  // hold, so touch/coarse-pointer devices never pay for the listeners and
+  // keep their native cursor untouched.
+  function initCustomCursor() {
+    const cursor = document.getElementById("custom-cursor");
+    if (!cursor || typeof gsap === "undefined" || !window.matchMedia) return;
+
+    const canUseCustomCursor = window.matchMedia(
+      "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)"
+    ).matches;
+    if (!canUseCustomCursor) return;
+
+    document.documentElement.classList.add("has-custom-cursor");
+
+    // GSAP writes x/y straight to the element's transform every frame —
+    // no CSS transition involved — so the easing here is the only easing;
+    // see the CSS comment on #custom-cursor for why the two are kept apart.
+    const setX = gsap.quickTo(cursor, "x", { duration: 0.15, ease: "power3" });
+    const setY = gsap.quickTo(cursor, "y", { duration: 0.15, ease: "power3" });
+
+    let revealed = false;
+    window.addEventListener("pointermove", (e) => {
+      setX(e.clientX);
+      setY(e.clientY);
+      if (!revealed) {
+        revealed = true;
+        cursor.classList.add("is-visible");
+      }
+    });
+
+    // Delegated on `document` (rather than bound per-element) so it still
+    // picks up content main.js renders later — cards, notification rows,
+    // filter pills — without needing a re-bind pass after each render.
+    const INTERACTIVE_SELECTOR =
+      "a, button, input, select, textarea, summary, [role='button'], .card-hover, h1, h2, h3";
+    document.addEventListener("pointerover", (e) => {
+      if (e.target.closest && e.target.closest(INTERACTIVE_SELECTOR)) {
+        cursor.classList.add("is-active");
+      }
+    });
+    document.addEventListener("pointerout", (e) => {
+      const stillInside =
+        e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(INTERACTIVE_SELECTOR);
+      if (!stillInside) cursor.classList.remove("is-active");
+    });
+
+    // Pointer leaving the whole viewport (e.g. off the top into the
+    // browser chrome) — hide rather than leaving the dot stranded at the
+    // last known position.
+    document.addEventListener("mouseleave", () => cursor.classList.remove("is-visible"));
+    document.addEventListener("mouseenter", () => {
+      if (revealed) cursor.classList.add("is-visible");
+    });
+  }
+
   // ---------- Notification preview cards ----------
 
   function renderPreviewCards() {
@@ -553,6 +613,7 @@
       Animations.init();
       initHeroGrid();
       initHeroHeadingSpotlight();
+      initCustomCursor();
     };
     if (window.__vulmsPreloaderDone) {
       startAnimations();
