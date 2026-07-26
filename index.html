@@ -92,7 +92,7 @@
   </nav>
 
   <!-- HERO -->
-  <section id="hero" class="min-h-screen flex flex-col justify-center px-6 md:px-12 lg:px-20 pt-28 md:pt-32 relative overflow-hidden bg-ink">
+  <section id="hero" class="min-h-screen flex flex-col justify-center px-6 md:px-12 lg:px-20 pt-28 md:pt-32 pb-24 md:pb-28 relative overflow-hidden bg-ink">
     <div class="absolute inset-0 overflow-hidden pointer-events-none">
       <div class="hero-grid absolute inset-0"></div>
     </div>
@@ -130,7 +130,13 @@
       </div>
     </div>
 
-    <a href="#preview" class="reveal absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-paper-muted hover:text-gold transition-colors" aria-label="Scroll to explore">
+    <!-- Scroll indicator: text and arrow anchored to opposite ends of the
+         same horizontal padding the hero's content uses (px-6/md:px-12/
+         lg:px-20), rather than stacked in the center — so it reads as a
+         full-width footer bar for the section instead of a floating badge.
+         pb-24/md:pb-28 on the section (above) is what reserves the room for
+         it beneath the heading/paragraph without the two overlapping. -->
+    <a href="#preview" class="reveal absolute bottom-8 md:bottom-10 left-6 right-6 md:left-12 md:right-12 lg:left-20 lg:right-20 flex items-center justify-between text-gold hover:text-gold-400 transition-colors" aria-label="Scroll to explore">
       <span class="text-xs uppercase tracking-widest">Scroll</span>
       <i data-lucide="chevron-down" class="w-5 h-5 animate-bounce"></i>
     </a>

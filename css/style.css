@@ -207,13 +207,12 @@ button:focus-visible {
    "has-custom-cursor" class on <html> is the single switch that both hides
    the native cursor everywhere and reveals this dot, so the two can never
    show at once, and anything else (touch, coarse pointer) is untouched.
-   Split into two elements on purpose: #custom-cursor only ever carries
-   position (its x/y are written directly by GSAP quickTo every frame, with
-   no CSS transition on transform — trailing/easing is GSAP's job, not
-   CSS's), while .custom-cursor-dot carries the hover scale/color swap on
-   its own independent transition. Combining both concerns into one
-   transform/transition would make the CSS transition fight GSAP's
-   per-frame position updates and read as laggy. */
+   Deliberately a single, always-solid filled circle with no separate
+   hover state — it stays visually identical over every interactive
+   element (nav links, the hamburger menu, buttons, cards) rather than
+   swapping to an outlined/hollow ring, which read as an unwanted mode
+   change. The one state change it does have is opacity, for is-visible
+   (first pointermove) and is-suppressed (see below). */
 html.has-custom-cursor,
 html.has-custom-cursor * {
   cursor: none !important;
@@ -246,15 +245,5 @@ html.has-custom-cursor * {
   margin: -9px 0 0 -9px; /* center the dot on the tracked point */
   border-radius: 50%;
   background-color: #d9a94e; /* gold — secondary/accent brand color */
-  transition: transform 200ms ease, background-color 200ms ease, border-color 200ms ease;
-}
-/* Hovering an interactive element swaps the filled dot for a larger
-   outlined ring rather than just scaling the fill, so it stays legible
-   over both light and dark surfaces instead of turning into a big gold
-   blob over whatever it's hovering. */
-#custom-cursor.is-active .custom-cursor-dot {
-  transform: scale(2.4);
-  background-color: transparent;
-  border: 1.5px solid #d9a94e;
 }
 

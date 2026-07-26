@@ -241,6 +241,10 @@
     const setX = gsap.quickTo(cursor, "x", { duration: 0.15, ease: "power3" });
     const setY = gsap.quickTo(cursor, "y", { duration: 0.15, ease: "power3" });
 
+    // No separate hover state on purpose: the dot stays the same solid
+    // filled circle over every interactive element (nav links, the
+    // hamburger menu, buttons, cards) rather than swapping to an
+    // outlined/hollow ring on hover — see the CSS comment on #custom-cursor.
     let revealed = false;
     window.addEventListener("pointermove", (e) => {
       setX(e.clientX);
@@ -249,26 +253,6 @@
         revealed = true;
         cursor.classList.add("is-visible");
       }
-    });
-
-    // Delegated on `document` (rather than bound per-element) so it still
-    // picks up content main.js renders later — cards, notification rows,
-    // filter pills — without needing a re-bind pass after each render.
-    // #hero-heading is excluded: it has its own suppress/spotlight handling
-    // in initHeroHeadingSpotlight, which is the more specific behavior for
-    // that element — letting this generic hover-scale also apply there
-    // would fight it over the same "is-active"-ish state.
-    const INTERACTIVE_SELECTOR =
-      "a, button, input, select, textarea, summary, [role='button'], .card-hover, h1:not(#hero-heading), h2, h3";
-    document.addEventListener("pointerover", (e) => {
-      if (e.target.closest && e.target.closest(INTERACTIVE_SELECTOR)) {
-        cursor.classList.add("is-active");
-      }
-    });
-    document.addEventListener("pointerout", (e) => {
-      const stillInside =
-        e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest(INTERACTIVE_SELECTOR);
-      if (!stillInside) cursor.classList.remove("is-active");
     });
 
     // Pointer leaving the whole viewport (e.g. off the top into the
