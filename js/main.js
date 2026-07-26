@@ -164,26 +164,43 @@
     });
   }
 
-  // Wraps every non-space character under `root` in its own span, recursing
-  // into child elements (so the gold "VU LMS" span keeps its own color —
-  // its letters just get split too, inheriting that color) and leaving
-  // spaces as plain text so word spacing/wrapping stays untouched. Returns
-  // the flat list of letter spans in reading order, ready to animate.
+  // Wraps every word under `root` in a nowrap inline-block (so the line can
+  // only break at real spaces, never mid-word) and every non-space letter
+  // inside that word in its own span. Recurses into child elements (so the
+  // gold "VU LMS" span keeps its own color — its words/letters just get
+  // split too, inheriting that color). Returns the flat list of letter
+  // spans in reading order, ready to animate.
+  //
+  // Plain per-letter inline-blocks alone aren't enough here: adjacent
+  // inline-block boxes can get an implicit line-break opportunity between
+  // them even with no whitespace in the source, which showed up as words
+  // like "deadline" splitting mid-word ("de" / "adline") once every letter
+  // became its own box. The word-level nowrap wrapper is what prevents that.
   function splitLetters(root) {
     const letters = [];
+    function wrapWord(word) {
+      const wordSpan = document.createElement("span");
+      wordSpan.className = "jumble-word";
+      word.split("").forEach((ch) => {
+        const letterSpan = document.createElement("span");
+        letterSpan.className = "jumble-letter";
+        letterSpan.textContent = ch;
+        wordSpan.appendChild(letterSpan);
+        letters.push(letterSpan);
+      });
+      return wordSpan;
+    }
     function walk(node) {
       if (node.nodeType === Node.TEXT_NODE) {
         const frag = document.createDocumentFragment();
-        node.textContent.split("").forEach((ch) => {
-          if (ch === " ") {
-            frag.appendChild(document.createTextNode(" "));
-            return;
-          }
-          const span = document.createElement("span");
-          span.className = "jumble-letter";
-          span.textContent = ch;
-          frag.appendChild(span);
-          letters.push(span);
+        // Split on *runs* of whitespace (not just a literal " ") and
+        // collapse each run to one space — otherwise the HTML source's own
+        // indentation/newlines around this text get treated as extra
+        // "words" instead of being collapsed the way a browser normally
+        // would.
+        node.textContent.split(/(\s+)/).forEach((part) => {
+          if (part === "") return;
+          frag.appendChild(/^\s+$/.test(part) ? document.createTextNode(" ") : wrapWord(part));
         });
         node.replaceWith(frag);
       } else if (node.nodeType === Node.ELEMENT_NODE) {
@@ -194,11 +211,13 @@
     return letters;
   }
 
-  // Splits the heading into letters up front, then — the first time the
-  // user scrolls at all — lets them scatter (random offset/rotation, close
+  // Splits the heading into letters up front, then every time the pointer
+  // enters the heading, lets them scatter (random offset/rotation, close
   // enough together to overlap) and settle back into their normal reading
-  // position. One-shot: it's an entrance flourish, not something that
-  // replays on every scroll. The paragraph is never touched.
+  // position. Re-triggerable on each hover, not a one-shot. GSAP overwrites
+  // any still-running tween on the same letters, so hovering again mid-
+  // animation just smoothly redirects it rather than fighting itself. The
+  // paragraph is never touched.
   function initHeroHeadingJumble() {
     if (typeof gsap === "undefined") return;
     const heading = document.getElementById("hero-heading");
@@ -226,7 +245,7 @@
       );
     }
 
-    window.addEventListener("scroll", playJumble, { once: true, passive: true });
+    heading.addEventListener("mouseenter", playJumble);
   }
 
   // ---------- Notification preview cards ----------
@@ -586,8 +605,17 @@
     if (window.lucide) lucide.createIcons();
 
     // Hero/scroll animations wait for the preloader to hand off so nothing
-    // animates in while it's still hidden behind the splash overlay.
+    // animates in while it's still hidden behind the splash overlay. Guarded
+    // against running twice: the preloader's own animation (~8.5-9.5s) runs
+    // close enough to the fallback timeout below that both the real
+    // "vulms:preloaded" event and the fallback could otherwise fire —
+    // harmless for idempotent GSAP calls, but initHeroHeadingJumble()
+    // mutates the heading's DOM (splits it into word/letter spans), so a
+    // second call would re-split already-split spans.
+    let animationsStarted = false;
     const startAnimations = () => {
+      if (animationsStarted) return;
+      animationsStarted = true;
       Animations.init();
       initHeroGrid();
       initHeroHeadingJumble();
@@ -598,7 +626,7 @@
       document.addEventListener("vulms:preloaded", startAnimations, { once: true });
       setTimeout(() => {
         if (!window.__vulmsPreloaderDone) startAnimations();
-      }, 8000);
+      }, 12000);
     }
   }
 
