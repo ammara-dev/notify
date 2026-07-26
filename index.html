@@ -1,11 +1,11 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VU LMS Notifier â€” Every update, one dashboard.</title>
-  <meta name="description" content="A single dashboard for Virtual University students â€” assignments, quizzes, notices, fee deadlines, exam schedules, and results, all in one place." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230B0B0A'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='%23D9A94E' font-family='Arial' font-weight='700'%3EVU%3C/text%3E%3C/svg%3E" />
+  <title>Notify — Every VU LMS update, one dashboard.</title>
+  <meta name="description" content="A single dashboard for Virtual University students — assignments, quizzes, notices, fee deadlines, exam schedules, and results, all in one place." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230B0B0A'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='%23D9A94E' font-family='Arial' font-weight='700'%3EN%3C/text%3E%3C/svg%3E" />
 
   <link rel="preconnect" href="https://api.fontshare.com" />
   <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&f[]=general-sans@400,500,600&display=swap" />
@@ -20,7 +20,7 @@
             paper: { DEFAULT: "#F5F1EB", muted: "#9A958C" },
             // Brand accent (primary CTAs, "assignment" activity type).
             gold: { DEFAULT: "#D9A94E", 400: "#E8C179", 600: "#B8863A" },
-            // Semantic accents â€” one per activity type, same DEFAULT/400/600
+            // Semantic accents — one per activity type, same DEFAULT/400/600
             // shape as gold so every color-coded surface (badges, icons,
             // timeline dots, progress rings) draws from one consistent set.
             teal: { DEFAULT: "#5B94A6", 400: "#7BB0C0", 600: "#3E7385" }, // quiz
@@ -38,7 +38,7 @@
   </script>
 
   <style type="text/tailwindcss">
-    /* Shared component classes â€” the spacing/shape vocabulary every section
+    /* Shared component classes — the spacing/shape vocabulary every section
        draws from, so nothing improvises its own padding or radius. */
     .section-pad { @apply px-6 md:px-12 py-20 md:py-28; }
     .card { @apply rounded-2xl border border-ink-700 bg-ink-800; }
@@ -49,7 +49,7 @@
     .badge { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap; }
     .filter-pill { @apply text-paper-muted; }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=3" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
 </head>
 <body class="bg-ink text-paper font-sans antialiased selection:bg-gold selection:text-ink">
 
@@ -61,32 +61,28 @@
           <text id="preloader-basetext" x="350" y="170" text-anchor="middle" class="font-display" style="font-weight:700; font-size:120px; fill:#4a4038;">Notify</text>
         </svg>
       </div>
-      <p id="preloader-pct" class="font-display mt-3 mr-1 text-[11px] md:text-xs tracking-wide" style="color:rgba(245,241,235,0.55);">loadingâ€¦  0%</p>
+      <p id="preloader-pct" class="font-display mt-3 mr-1 text-[11px] md:text-xs tracking-wide" style="color:rgba(245,241,235,0.55);">loading…  0%</p>
     </div>
   </div>
 
-  <!-- NAV -->
-  <header class="fixed top-0 inset-x-0 z-50 h-[72px] px-6 md:px-12 bg-ink/80 backdrop-blur-md border-b border-ink-700">
-    <div class="h-full max-w-7xl mx-auto flex items-center justify-between">
-      <a href="#hero" class="flex items-center gap-2.5">
-        <span class="w-9 h-9 rounded-lg bg-gold/10 border border-gold/30 flex items-center justify-center font-display font-semibold text-sm text-gold">VU</span>
-        <span class="font-display font-semibold text-lg text-paper hidden sm:block">LMS Notifier</span>
-      </a>
+  <!-- NAV: logo and hamburger float independently, no shared bar/background -->
+  <a href="#hero" id="site-logo" class="fixed top-6 left-6 md:top-8 md:left-10 z-50 flex items-center gap-2.5 transition-opacity duration-300">
+    <span class="w-9 h-9 rounded-lg bg-gold/10 border border-gold/30 flex items-center justify-center font-display font-semibold text-sm text-gold">N</span>
+    <span class="font-display font-semibold text-lg text-paper hidden sm:block">Notify</span>
+  </a>
 
-      <button id="nav-trigger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"
-        class="w-11 h-11 rounded-full bg-ink-800 border border-ink-700 hover:border-gold transition-colors flex items-center justify-center shrink-0">
-        <span class="relative w-5 h-4 block">
-          <span class="nav-bar nav-bar-1"></span>
-          <span class="nav-bar nav-bar-2"></span>
-          <span class="nav-bar nav-bar-3"></span>
-        </span>
-      </button>
-    </div>
-  </header>
+  <button id="nav-trigger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"
+    class="fixed top-6 right-6 md:top-8 md:right-10 z-50 w-11 h-11 rounded-full bg-ink-800 border border-ink-700 hover:border-gold transition-colors flex items-center justify-center">
+    <span class="relative w-5 h-4 block">
+      <span class="nav-bar nav-bar-1"></span>
+      <span class="nav-bar nav-bar-2"></span>
+      <span class="nav-bar nav-bar-3"></span>
+    </span>
+  </button>
 
   <!-- NAV OVERLAY -->
   <nav id="site-nav" data-open="false" aria-hidden="true"
-    class="fixed inset-x-0 top-[72px] bottom-0 z-40 flex flex-col bg-ink-800 pointer-events-none">
+    class="fixed inset-0 z-40 flex flex-col bg-ink-800 pointer-events-none">
     <a href="#dashboard" class="nav-link relative flex-1 w-full flex items-center justify-center overflow-hidden font-display text-3xl md:text-5xl font-semibold"><span class="nav-link-text relative z-10">Dashboard</span></a>
     <a href="#deadlines" class="nav-link relative flex-1 w-full flex items-center justify-center overflow-hidden font-display text-3xl md:text-5xl font-semibold"><span class="nav-link-text relative z-10">Deadlines</span></a>
     <a href="#feed" class="nav-link relative flex-1 w-full flex items-center justify-center overflow-hidden font-display text-3xl md:text-5xl font-semibold"><span class="nav-link-text relative z-10">Notifications</span></a>
@@ -104,12 +100,12 @@
     </div>
 
     <div class="relative max-w-4xl mx-auto text-center">
-      <p class="reveal font-sans text-gold text-sm md:text-base tracking-widest uppercase mb-6">VU LMS Notifier</p>
+      <p class="reveal font-sans text-gold text-sm md:text-base tracking-widest uppercase mb-6">Notify</p>
       <h1 class="reveal font-display font-semibold text-5xl sm:text-6xl md:text-7xl leading-[1.05] text-paper">
         Never miss a deadline on your <span class="text-gold">VU LMS</span> again.
       </h1>
       <p class="reveal mt-8 max-w-2xl mx-auto text-lg md:text-xl text-paper-muted">
-        Assignments, quizzes, notices, fee due dates, exam schedules, and results â€” pulled into one color-coded dashboard, so nothing quietly slips past you.
+        Assignments, quizzes, notices, fee due dates, exam schedules, and results — pulled into one color-coded dashboard, so nothing quietly slips past you.
       </p>
       <div class="reveal mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
         <a href="#dashboard" class="btn-primary">
@@ -131,7 +127,7 @@
     <div class="max-w-6xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">What you'll see</span>
       <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Five kinds of updates. One feed.</h2>
-      <p class="reveal text-paper-muted mb-12 max-w-xl">Every notification on your LMS falls into one of these â€” color-coded so you can tell what matters at a glance.</p>
+      <p class="reveal text-paper-muted mb-12 max-w-xl">Every notification on your LMS falls into one of these — color-coded so you can tell what matters at a glance.</p>
       <div id="preview-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </div>
   </section>
@@ -151,7 +147,7 @@
     <div class="max-w-3xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">What's next</span>
       <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Upcoming deadlines.</h2>
-      <p class="reveal text-paper-muted mb-12">Every assignment, quiz, fee due date, and exam on the horizon â€” nearest first.</p>
+      <p class="reveal text-paper-muted mb-12">Every assignment, quiz, fee due date, and exam on the horizon — nearest first.</p>
       <div id="timeline-list" class="relative"></div>
     </div>
   </section>
@@ -161,13 +157,13 @@
     <div class="max-w-4xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">Everything, logged</span>
       <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Recent notifications.</h2>
-      <p class="reveal text-paper-muted mb-10 max-w-xl">Search, filter by type, or sort â€” the same feed your LMS scatters across five different pages.</p>
+      <p class="reveal text-paper-muted mb-10 max-w-xl">Search, filter by type, or sort — the same feed your LMS scatters across five different pages.</p>
 
       <div class="reveal card p-4 md:p-5 mb-8">
         <div class="flex flex-col md:flex-row gap-3 md:items-center">
           <label class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-paper-muted absolute left-4 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="notif-search" placeholder="Search by title, course, or keywordâ€¦" class="w-full bg-ink border border-ink-700 rounded-xl pl-11 pr-4 py-3 text-paper placeholder:text-paper-muted/60 focus:border-gold focus:outline-none transition-colors" />
+            <input type="text" id="notif-search" placeholder="Search by title, course, or keyword…" class="w-full bg-ink border border-ink-700 rounded-xl pl-11 pr-4 py-3 text-paper placeholder:text-paper-muted/60 focus:border-gold focus:outline-none transition-colors" />
           </label>
           <select id="notif-sort" class="bg-ink border border-ink-700 rounded-xl px-4 py-3 text-paper focus:border-gold focus:outline-none transition-colors md:w-52">
             <option value="newest">Newest first</option>
@@ -188,7 +184,7 @@
     <div class="max-w-5xl mx-auto text-center">
       <span class="reveal text-gold text-sm uppercase tracking-widest">By the numbers</span>
       <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">This semester's progress.</h2>
-      <p class="reveal text-paper-muted mb-12 max-w-xl mx-auto">A quick read on where you stand â€” across submissions, quizzes, and attendance.</p>
+      <p class="reveal text-paper-muted mb-12 max-w-xl mx-auto">A quick read on where you stand — across submissions, quizzes, and attendance.</p>
       <div id="stats-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-6"></div>
     </div>
   </section>
@@ -207,7 +203,7 @@
     <div class="max-w-xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">Get in touch</span>
       <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Questions, bugs, ideas?</h2>
-      <p class="reveal text-paper-muted mb-10">This is a demo build with no backend â€” your message won't actually send anywhere, but the form works exactly like the real thing.</p>
+      <p class="reveal text-paper-muted mb-10">This is a demo build with no backend — your message won't actually send anywhere, but the form works exactly like the real thing.</p>
 
       <form id="contact-form" class="reveal space-y-5" novalidate>
         <label class="block">
@@ -234,7 +230,7 @@
       <div id="contact-success" class="reveal hidden card border-gold/30 bg-gold/5 px-6 py-8 text-center">
         <i data-lucide="check-circle" class="w-8 h-8 text-gold mx-auto mb-3"></i>
         <p class="font-display font-semibold text-xl text-paper mb-2">Message sent.</p>
-        <p class="text-paper-muted text-sm">This is a demo, so nothing left your browser â€” but that's exactly what a real submission would look like.</p>
+        <p class="text-paper-muted text-sm">This is a demo, so nothing left your browser — but that's exactly what a real submission would look like.</p>
         <button id="contact-reset" type="button" class="mt-5 text-sm text-paper-muted hover:text-gold underline underline-offset-4">Send another</button>
       </div>
     </div>
@@ -245,10 +241,10 @@
     <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-start justify-between gap-10">
       <div class="max-w-sm">
         <div class="flex items-center gap-2.5 mb-4">
-          <span class="w-9 h-9 rounded-lg bg-gold/10 border border-gold/30 flex items-center justify-center font-display font-semibold text-sm text-gold">VU</span>
-          <span class="font-display font-semibold text-lg text-paper">LMS Notifier</span>
+          <span class="w-9 h-9 rounded-lg bg-gold/10 border border-gold/30 flex items-center justify-center font-display font-semibold text-sm text-gold">N</span>
+          <span class="font-display font-semibold text-lg text-paper">Notify</span>
         </div>
-        <p class="text-paper-muted text-sm">An independent, student-built companion for Virtual University's LMS â€” not an official VU product. This build runs on mock data only.</p>
+        <p class="text-paper-muted text-sm">An independent, student-built companion for Virtual University's LMS — not an official VU product. This build runs on mock data only.</p>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-3 gap-8 text-sm">
         <div>
@@ -270,7 +266,7 @@
       </div>
     </div>
     <div class="max-w-6xl mx-auto mt-12 pt-8 border-t border-ink-700 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <p class="text-xs text-paper-muted/60">VU LMS Notifier â€” built for the Code With Affaq Coding Challenge #1.</p>
+      <p class="text-xs text-paper-muted/60">Notify — built for the Code With Affaq Coding Challenge #1.</p>
       <p class="text-xs text-paper-muted/60 flex items-center gap-2"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i> No backend. No tracking. Mock data only.</p>
     </div>
   </footer>
@@ -280,9 +276,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 
-  <script src="js/preloader.js?v=1"></script>
+  <script src="js/preloader.js?v=2"></script>
   <script src="js/data.js?v=1"></script>
   <script src="js/animations.js?v=7"></script>
-  <script src="js/main.js?v=1"></script>
+  <script src="js/main.js?v=2"></script>
 </body>
 </html>

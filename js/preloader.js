@@ -6,7 +6,7 @@
  * Ported from a React/GSAP component. Kept: per-letter wave-fill clipping
  * (the actual visual mechanic), the closing zoom/fade, and the zoom
  * converging on one specific letter's measured position (here, the
- * "N" of "Notify") rather than a generic centered scale.
+ * "i" of "Notify") rather than a generic centered scale.
  * Dropped: the other site's React Context "handoff to a smiley" step —
  * this preloader has no such element to hand off to, so the overlay
  * just fades away to reveal the page underneath once the zoom is under way.
@@ -79,7 +79,7 @@
   const FONT_SIZE = 120;
   const TEXT_Y = 170;
   const WORD = "Notify";
-  const ZOOM_LETTER_INDEX = WORD.indexOf("N"); // "N" (for Notify) — the letter the closing zoom converges on
+  const ZOOM_LETTER_INDEX = WORD.indexOf("i"); // the "i" of Notify — the letter the closing zoom converges on
   const VIEWBOX_PAD = 24;
   // A few units of guaranteed overlap at the very top so v=100% always
   // reads as completely full even after the goo filter's blur softens
@@ -348,7 +348,7 @@
         return;
       }
 
-      // Zoom converges on the "N" glyph — computed directly from its own
+      // Zoom converges on the "i" glyph — computed directly from its own
       // measured position/size, so the closing zoom reads as pulling away
       // from a specific point in the word rather than a generic centered
       // scale. Falls back to a centered zoom if anything about the

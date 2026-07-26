@@ -90,8 +90,8 @@ button:focus-visible {
 
 /* Sized and positioned by Tailwind's `fixed inset-0` on the panel itself,
    so it always covers the full viewport at every breakpoint, with no JS
-   measurement needed. Only reachable on mobile/tablet — the trigger button
-   is `md:hidden`, since desktop shows the inline header nav instead. */
+   measurement needed. The hamburger trigger is the only nav control at
+   every screen size — there's no separate desktop link list. */
 #site-nav {
   transform: translateY(-100%);
   transition: transform 350ms ease-in-out;

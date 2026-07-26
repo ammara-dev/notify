@@ -1,5 +1,5 @@
 /**
- * Static mock data for VU LMS Notifier. Nothing here is fetched — the whole
+ * Static mock data for Notify. Nothing here is fetched — the whole
  * app runs off these arrays/objects client-side, per the "no backend, no
  * database" constraint. Swap this file for a real API layer later without
  * touching any rendering code in main.js.
@@ -140,7 +140,7 @@ const Data = (() => {
 
   const FAQS = [
     {
-      q: "What is VU LMS Notifier?",
+      q: "What is Notify?",
       a: "A single dashboard that pulls your Virtual University LMS activity — assignments, quizzes, notices, fee deadlines, exam schedules, and results — into one place, so you're not checking five different LMS pages every day.",
     },
     {
@@ -149,7 +149,7 @@ const Data = (() => {
     },
     {
       q: "Is this an official Virtual University product?",
-      a: "No. VU LMS Notifier is an independent student-built companion tool, not affiliated with or endorsed by Virtual University of Pakistan.",
+      a: "No. Notify is an independent student-built companion tool, not affiliated with or endorsed by Virtual University of Pakistan.",
     },
     {
       q: "Will I get notified about fee deadlines too?",

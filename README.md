@@ -1,4 +1,4 @@
-# VU LMS Notifier
+# Notify
 
 A single dashboard for Virtual University of Pakistan students that centralizes LMS activity — assignments, quizzes, notices, fee deadlines, exam schedules, and results — instead of leaving it scattered across five different LMS pages.
 
@@ -46,7 +46,7 @@ js/main.js                renders every section from data.js and wires up all in
   - `rust` → fee reminders (deliberately the "urgency" tone)
   - `violet` → results / exams
 - **Spacing**: every section shares `.section-pad` (`px-6 md:px-12 py-20 md:py-28`); cards share `.card` / `.card-hover`; buttons share `.btn-primary` / `.btn-secondary` — defined once in `index.html`'s Tailwind config block rather than improvised per section.
-- **Nav**: a normal inline header nav on desktop; on mobile/tablet a hamburger opens a full-screen menu where each link is an equal-height row that fills with color top-to-bottom on hover/focus.
+- **Nav**: no header bar — just a logo and a hamburger toggle, both floating independently over the page. Opening the menu fades the logo out and reveals a full-screen overlay where each link is an equal-height row that fills with color top-to-bottom on hover/focus.
 
 ## Running it locally
 

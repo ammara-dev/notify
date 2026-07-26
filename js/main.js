@@ -30,6 +30,7 @@
     Object.assign(els, {
       navTrigger: $("#nav-trigger"),
       siteNav: $("#site-nav"),
+      siteLogo: $("#site-logo"),
 
       previewGrid: $("#preview-grid"),
       dashboardGrid: $("#dashboard-grid"),
@@ -87,6 +88,12 @@
     els.siteNav.setAttribute("aria-hidden", String(!open));
     els.siteNav.classList.toggle("pointer-events-none", !open);
     document.body.classList.toggle("overflow-hidden", open);
+    // The logo has nowhere to sit once the overlay covers the full
+    // viewport, so it fades out rather than floating on top of the menu.
+    if (els.siteLogo) {
+      els.siteLogo.classList.toggle("opacity-0", open);
+      els.siteLogo.classList.toggle("pointer-events-none", open);
+    }
   }
 
   function bindNav() {
