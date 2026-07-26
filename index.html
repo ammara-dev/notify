@@ -147,15 +147,16 @@
        full title with a flash/debris/shake burst — see js/animations.js
        (initImpactSection) for the scroll-scrubbed timeline and the
        collision effects, and css/style.css for the layer styling. The
-       section is tall (220vh) with a `sticky` inner stage so the title
+       section is tall (320vh) with a `sticky` inner stage so the title
        stays pinned to the viewport for the whole scroll-driven sequence;
        ScrollTrigger's `scrub` ties the convergence directly to scroll
        position rather than time, and unpins naturally once the section's
-       height is exhausted, handing off into the Preview section below. -->
-  <section id="impact" class="relative bg-ink h-[220vh]">
+       height is exhausted, handing off into the Preview section below.
+       Plain bg-ink, no grid pattern — the grid-line texture is exclusive
+       to the Hero section; every section after it uses its own plain
+       background rather than inheriting Hero's look. -->
+  <section id="impact" class="relative bg-ink h-[320vh]">
     <div id="impact-stage" class="sticky top-0 h-screen w-full overflow-hidden flex items-center justify-center">
-      <div class="impact-grid absolute inset-0" aria-hidden="true"></div>
-
       <!-- Shockwave ring: expands from the collision point at impact.
            Centered via top/left + negative margin (not a translate
            transform) since main.js animates this element's `scale` —

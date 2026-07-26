@@ -168,20 +168,6 @@ button:focus-visible {
   mask-image: radial-gradient(circle 260px at var(--spot-x) var(--spot-y), #000 0%, transparent 100%);
 }
 
-/* Impact section backdrop: the same grid-line texture as .hero-grid, but
-   always faintly visible (no cursor mask) — this section has no pointer
-   interaction of its own, and a static texture reads as backdrop rather
-   than competing with the two converging text halves for attention. */
-.impact-grid {
-  opacity: 0.35;
-  background-image:
-    linear-gradient(to right, rgba(217, 169, 78, 0.4) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(217, 169, 78, 0.4) 1px, transparent 1px);
-  background-size: 44px 44px;
-  -webkit-mask-image: radial-gradient(circle 55% at 50% 50%, #000 0%, transparent 100%);
-  mask-image: radial-gradient(circle 55% at 50% 50%, #000 0%, transparent 100%);
-}
-
 /* Hero heading spotlight: an exact duplicate of #hero-heading, laid directly
    on top of it, with gold background + black text instead of the base
    heading's plain white-on-black. Hidden everywhere except a small circle

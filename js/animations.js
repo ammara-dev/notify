@@ -138,10 +138,20 @@ const Animations = (() => {
    * (scrub), not time, so scrolling back apart is just as valid as scrolling
    * together. The convergence tween's own duration units (0-100) double as
    * a percentage of the pinned scroll range; IMPACT_PROGRESS marks the exact
-   * point the halves meet, which a *separate*, non-scrubbed ScrollTrigger
-   * uses to fire the collision burst — scrubbing the burst itself would
-   * turn a flash into a slow fade you could drag back and forth with the
-   * scrollbar, which reads as broken rather than cinematic.
+   * point the halves meet and the collision burst fires.
+   *
+   * The burst fires via a `.call()` *inside this same timeline*, at that
+   * exact position — not a separate ScrollTrigger watching raw scroll
+   * position. That distinction matters: `scrub: 1.1` below means the
+   * timeline's own playhead lags the raw scroll position by up to ~1.1s of
+   * smoothing (that lag is what makes the motion feel smooth rather than
+   * glued to the scrollbar). A separate trigger keyed to raw scroll would
+   * fire the instant the user scrolls past the threshold, while the
+   * lagged/smoothed text was still visibly catching up — exactly the "burst
+   * appears before the halves actually touch" bug this replaced. Calling
+   * fireImpactBurst() from inside the scrubbed timeline itself means it
+   * only runs when *this timeline's own playhead* — the same one driving
+   * the visible x position — reaches that point, so the two can't desync.
    */
   function initImpactSection() {
     if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") return;
@@ -173,41 +183,46 @@ const Animations = (() => {
     // the whole time, not just at the moment of collision.
     if (ring) gsap.set(ring, { opacity: 0, scale: 0.4 });
 
-    gsap.timeline({
+    const tl = gsap.timeline({
       scrollTrigger: {
         id: "impact-main",
         trigger: section,
         start: "top top",
         end: "bottom bottom",
-        scrub: 0.6,
+        // Seconds of smoothing between raw scroll position and the
+        // timeline's playhead — higher than a typical scrub value on
+        // purpose, so the halves drift toward each other with a heavier,
+        // more deliberate feel instead of tracking the scrollbar 1:1.
+        scrub: 1.1,
       },
-    })
-      // power1.in: starts gently and gathers speed into the collision — a
-      // sense of momentum without the much steeper power2/3 curves, which
-      // (combined with the -46vw/46vw starting offset) left the halves
-      // fully off-screen for nearly half the scroll range before anything
-      // was visible at all.
-      .to(left, { x: 0, duration: IMPACT_PROGRESS, ease: "power1.in" }, 0)
-      .to(right, { x: 0, duration: IMPACT_PROGRESS, ease: "power1.in" }, 0)
+    });
+
+    tl
+      // sine.in: a rounder, gentler acceleration curve than the power
+      // eases — reads as smoother/more premium, still clearly gaining
+      // speed into the collision rather than moving at a constant rate.
+      .to(left, { x: 0, duration: IMPACT_PROGRESS, ease: "sine.in" }, 0)
+      .to(right, { x: 0, duration: IMPACT_PROGRESS, ease: "sine.in" }, 0)
       .to([left, right], { opacity: 1, duration: IMPACT_PROGRESS * 0.25, ease: "power1.out" }, 0)
+      // Fires exactly when the convergence tweens above complete — see the
+      // function comment above for why this has to live inside the same
+      // scrubbed timeline rather than a separately-triggered callback.
+      // Direction-gated so it only fires scrolling forward through this
+      // point, not on every small back-and-forth wiggle if the user
+      // hovers the scrollbar right at the threshold; scrolling back above
+      // it and returning re-arms it, same as a fresh forward pass.
+      .call(
+        () => {
+          if (!tl.scrollTrigger || tl.scrollTrigger.direction === 1) fireImpactBurst();
+        },
+        [],
+        IMPACT_PROGRESS
+      )
       // Padding tween so the timeline's total length is 100 units even
       // though the visible motion finishes at IMPACT_PROGRESS — the extra
       // (100 - IMPACT_PROGRESS) units are what hold the settled title still
       // for the rest of the pin.
       .to({}, { duration: 100 - IMPACT_PROGRESS });
-
-    // Fires once per forward crossing of the exact collision point (and
-    // again if the user scrolls back above it and returns) — computed from
-    // impact-main's own resolved start/end so it always lines up with
-    // IMPACT_PROGRESS, including after a resize-triggered ScrollTrigger.refresh().
-    ScrollTrigger.create({
-      trigger: section,
-      start: () => {
-        const main = ScrollTrigger.getById("impact-main");
-        return main.start + (IMPACT_PROGRESS / 100) * (main.end - main.start);
-      },
-      onEnter: fireImpactBurst,
-    });
   }
 
   function fireImpactBurst() {
