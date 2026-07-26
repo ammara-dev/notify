@@ -89,10 +89,13 @@
     els.siteNav.classList.toggle("pointer-events-none", !open);
     document.body.classList.toggle("overflow-hidden", open);
     // The logo has nowhere to sit once the overlay covers the full
-    // viewport, so it fades out rather than floating on top of the menu.
+    // viewport, so it fades out rather than floating on top of the menu —
+    // the open overlay shows nothing but the nav links.
     if (els.siteLogo) {
       els.siteLogo.classList.toggle("opacity-0", open);
       els.siteLogo.classList.toggle("pointer-events-none", open);
+      els.siteLogo.setAttribute("aria-hidden", String(open));
+      els.siteLogo.tabIndex = open ? -1 : 0;
     }
   }
 
@@ -106,8 +109,8 @@
     });
   }
 
-  // Every in-page anchor — header nav, mobile overlay, hero CTAs, scroll
-  // cue, footer links — goes through Lenis via one shared handler.
+  // Every in-page anchor — nav overlay links, logo, scroll cue, footer
+  // links — goes through Lenis via one shared handler.
   function bindSmoothAnchors() {
     document.querySelectorAll('a[href^="#"]').forEach((link) => {
       link.addEventListener("click", (e) => {
@@ -133,6 +136,45 @@
         yoyo: true,
         repeat: -1,
       });
+    });
+  }
+
+  // Grid stays fully hidden (opacity 0, set in CSS) until the pointer first
+  // moves over the hero, then a spotlight mask follows the cursor — smoothed
+  // with quickTo so it trails slightly rather than snapping frame to frame.
+  // Leaving the hero re-hides it, so nothing lingers once you scroll past.
+  function initHeroGrid() {
+    if (typeof gsap === "undefined") return;
+    const hero = document.getElementById("hero");
+    const grid = hero ? hero.querySelector(".hero-grid") : null;
+    if (!hero || !grid) return;
+
+    const pos = { x: 0, y: 0 };
+    const setX = gsap.quickTo(pos, "x", {
+      duration: 0.5,
+      ease: "power3",
+      onUpdate: () => grid.style.setProperty("--spot-x", pos.x + "px"),
+    });
+    const setY = gsap.quickTo(pos, "y", {
+      duration: 0.5,
+      ease: "power3",
+      onUpdate: () => grid.style.setProperty("--spot-y", pos.y + "px"),
+    });
+
+    let revealed = false;
+    hero.addEventListener("pointermove", (e) => {
+      const rect = hero.getBoundingClientRect();
+      setX(e.clientX - rect.left);
+      setY(e.clientY - rect.top);
+      if (!revealed) {
+        revealed = true;
+        gsap.to(grid, { opacity: 1, duration: 0.6, ease: "power2.out" });
+      }
+    });
+    hero.addEventListener("pointerleave", () => {
+      if (!revealed) return;
+      revealed = false;
+      gsap.to(grid, { opacity: 0, duration: 0.6, ease: "power2.out" });
     });
   }
 
@@ -497,6 +539,7 @@
     const startAnimations = () => {
       Animations.init();
       initHeroBlobs();
+      initHeroGrid();
     };
     if (window.__vulmsPreloaderDone) {
       startAnimations();
