@@ -38,10 +38,11 @@ const Copy = (() => {
   ];
 
   const FACTS = [
-    "Research in behavioral economics suggests people spend more freely when prices are abstract numbers rather than tangible costs.",
-    "Studies on \"mental accounting\" show the same rupee feels different depending on how it's framed — as cash, as a subscription, or as time.",
-    "Reframing cost in hours-of-work is a known nudge technique — it makes trade-offs concrete without telling anyone what to do.",
-    "Small recurring costs are consistently underweighted compared to one-time purchases of the same total value — a pattern researchers call the \"subscription blind spot.\"",
+    "Prices that stay as abstract numbers tend to get spent more freely than costs that feel real and tangible.",
+    "The same amount of money can feel completely different depending on how it's framed — as cash, as a subscription, or as hours of your time.",
+    "Seeing a price as hours of work tends to make people pause a little longer before spending — without anyone telling them to.",
+    "Small recurring costs are consistently underestimated next to one-time purchases of the same total value. They're just easier to forget.",
+    "Avoiding the hardest task first tends to make the rest of the day feel heavier than it needs to.",
   ];
 
   const PRESETS = [
@@ -58,6 +59,12 @@ const Copy = (() => {
   const DEFAULT_SUBSCRIPTIONS = [
     { id: "streaming-" + Date.now(), label: "Streaming service", price: 500 },
     { id: "gym-" + Date.now(), label: "Gym membership", price: 1500 },
+  ];
+
+  const FROG_REWARD_LINES = [
+    "The hardest part of today is already behind you.",
+    "Everything left today is easier than what you just finished.",
+    "That was the one that mattered. The rest is just motion.",
   ];
 
   function pick(list) {
@@ -87,6 +94,10 @@ const Copy = (() => {
     return pick(FACTS);
   }
 
+  function frogRewardLine() {
+    return pick(FROG_REWARD_LINES);
+  }
+
   return {
     PRESETS,
     DEFAULT_SUBSCRIPTIONS,
@@ -94,6 +105,7 @@ const Copy = (() => {
     resultLine,
     recurringLine,
     fact,
+    frogRewardLine,
     tierForHours,
   };
 })();

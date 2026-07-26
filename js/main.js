@@ -9,6 +9,8 @@
     hourlyRate: null,
     mode: "salary",
     subscriptions: [],
+    tasks: [],
+    frogId: null,
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -47,6 +49,14 @@
       subTotalValue: $("#sub-total-value"),
       subTotalLine: $("#sub-total-line"),
 
+      taskForm: $("#task-form"),
+      taskName: $("#task-name"),
+      taskList: $("#task-list"),
+      taskEmpty: $("#task-empty"),
+      taskLockedNote: $("#task-locked-note"),
+      frogReward: $("#frog-reward"),
+      frogRewardLine: $("#frog-reward-line"),
+
       factText: $("#fact-text"),
       factDots: $("#fact-dots"),
 
@@ -67,7 +77,7 @@
   }
 
   function formatMoney(n) {
-    return "₹" + Math.round(n).toLocaleString("en-IN");
+    return "Rs " + Math.round(n).toLocaleString("en-PK");
   }
 
   // ---------- Setup / rate ----------
@@ -298,6 +308,97 @@
     });
   }
 
+  // ---------- Today's Frog ----------
+
+  function persistTasks() {
+    Storage.saveTasks(state.tasks, state.frogId);
+  }
+
+  function renderTasks() {
+    els.taskEmpty.classList.toggle("hidden", state.tasks.length > 0);
+
+    const frogTask = state.tasks.find((t) => t.id === state.frogId) || null;
+    const frogDone = !!frogTask?.done;
+    const locked = frogTask != null && !frogDone;
+
+    els.taskList.innerHTML = state.tasks
+      .map((t) => {
+        const isFrog = t.id === state.frogId;
+        const lockedRow = locked && !isFrog;
+        return `
+        <li class="task-item flex items-center gap-3 rounded-xl border px-5 py-4 transition-opacity duration-300 ${isFrog ? "border-gold/40 bg-gold/5" : "border-ink-700 bg-ink-800"} ${lockedRow ? "opacity-40 pointer-events-none" : ""}" data-id="${t.id}">
+          <button type="button" class="task-toggle shrink-0 w-6 h-6 rounded-full border flex items-center justify-center transition-colors ${t.done ? "bg-gold border-gold" : "border-ink-700 hover:border-gold"}" aria-label="${t.done ? "Mark not done" : "Mark done"}">
+            <i data-lucide="check" class="w-3.5 h-3.5 text-ink ${t.done ? "" : "hidden"}"></i>
+          </button>
+          <p class="task-label flex-1 min-w-0 truncate ${t.done ? "text-paper-muted line-through" : "text-paper"}">${escapeHtml(t.label)}</p>
+          ${
+            isFrog
+              ? `<span class="text-xs uppercase tracking-widest text-gold shrink-0">Today's frog</span>`
+              : `<button type="button" class="task-frog-btn shrink-0 text-paper-muted hover:text-gold transition-colors text-xs uppercase tracking-widest" data-id="${t.id}">Make it the frog</button>`
+          }
+          <button type="button" class="task-remove shrink-0 text-paper-muted hover:text-red-400" data-id="${t.id}" aria-label="Remove task">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </li>`;
+      })
+      .join("");
+
+    if (window.lucide) lucide.createIcons();
+
+    els.taskList.querySelectorAll(".task-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.closest(".task-item").dataset.id;
+        const task = state.tasks.find((t) => t.id === id);
+        if (!task) return;
+        task.done = !task.done;
+        persistTasks();
+        renderTasks();
+      });
+    });
+
+    els.taskList.querySelectorAll(".task-frog-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.frogId = btn.dataset.id;
+        persistTasks();
+        renderTasks();
+      });
+    });
+
+    els.taskList.querySelectorAll(".task-remove").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.id;
+        state.tasks = state.tasks.filter((t) => t.id !== id);
+        if (state.frogId === id) state.frogId = null;
+        persistTasks();
+        renderTasks();
+      });
+    });
+
+    els.taskLockedNote.classList.toggle("hidden", !locked);
+
+    const showReward = frogTask != null && frogDone;
+    els.frogReward.classList.toggle("hidden", !showReward);
+    if (showReward) els.frogRewardLine.textContent = Copy.frogRewardLine();
+  }
+
+  function bindTasks() {
+    const saved = Storage.loadTasks();
+    if (saved) {
+      state.tasks = saved.tasks || [];
+      state.frogId = saved.frogId || null;
+    }
+
+    els.taskForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const label = els.taskName.value.trim();
+      if (!label) return;
+      state.tasks.push({ id: "task-" + Date.now(), label, done: false });
+      persistTasks();
+      els.taskForm.reset();
+      renderTasks();
+    });
+  }
+
   // ---------- Did you know strip ----------
 
   function initFacts() {
@@ -366,6 +467,8 @@
     renderPresets();
     bindSubscriptions();
     renderSubscriptions();
+    bindTasks();
+    renderTasks();
     initFacts();
     bindScrollCue();
     bindNav();

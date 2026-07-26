@@ -83,7 +83,7 @@ const Animations = (() => {
       duration,
       ease: "power2.out",
       onUpdate: () => {
-        el.textContent = proxy.value.toLocaleString("en-IN", {
+        el.textContent = proxy.value.toLocaleString("en-PK", {
           minimumFractionDigits: decimals,
           maximumFractionDigits: decimals,
         });
