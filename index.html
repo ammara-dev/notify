@@ -99,12 +99,25 @@
 
     <div class="relative w-full flex justify-start">
       <div class="max-w-3xl text-left">
-        <h1 id="hero-heading" class="reveal font-display font-semibold text-6xl sm:text-7xl md:text-8xl leading-[1.03] uppercase text-paper">
-          <span class="block">Never</span>
-          <span class="block">Miss</span>
-          <span class="block">A</span>
-          <span class="block">Deadline!</span>
-        </h1>
+        <div id="hero-heading-wrap" class="reveal relative">
+          <h1 id="hero-heading" class="font-display font-semibold text-6xl sm:text-7xl md:text-8xl leading-[1.03] uppercase text-paper">
+            <span class="block">Never</span>
+            <span class="block">Miss</span>
+            <span class="block">A</span>
+            <span class="block">Deadline!</span>
+          </h1>
+          <!-- Decorative duplicate for the cursor-spotlight effect: same text,
+               gold background + black text, revealed only inside a circular
+               mask that follows the pointer (see main.js / hero-heading-spot
+               in style.css). Hidden from assistive tech since it's a visual
+               copy of the heading above, not new content. -->
+          <h1 id="hero-heading-spot" aria-hidden="true" class="hero-heading-spot absolute inset-0 font-display font-semibold text-6xl sm:text-7xl md:text-8xl leading-[1.03] uppercase pointer-events-none">
+            <span class="block">Never</span>
+            <span class="block">Miss</span>
+            <span class="block">A</span>
+            <span class="block">Deadline!</span>
+          </h1>
+        </div>
         <p class="reveal mt-8 max-w-xl text-sm md:text-base text-paper-muted">
           Assignments, quizzes, notices, fee due dates, exam schedules, and results — pulled into one color-coded dashboard, so nothing quietly slips past you.
         </p>

@@ -125,43 +125,62 @@
     });
   }
 
-  // Grid stays fully hidden (opacity 0, set in CSS) until the pointer first
-  // moves over the hero, then a spotlight mask follows the cursor — smoothed
-  // with quickTo so it trails slightly rather than snapping frame to frame.
-  // Leaving the hero re-hides it, so nothing lingers once you scroll past.
-  function initHeroGrid() {
-    if (typeof gsap === "undefined") return;
-    const hero = document.getElementById("hero");
-    const grid = hero ? hero.querySelector(".hero-grid") : null;
-    if (!hero || !grid) return;
+  // Shared "spotlight follows cursor" wiring: smooths cursor position via
+  // GSAP quickTo (so it trails slightly instead of snapping to the raw
+  // mouse position), writes it to --spot-x/--spot-y on `target` for its own
+  // CSS mask to read, and fades `target`'s opacity in while the pointer is
+  // over `container` / back out when it leaves. `target` stays fully
+  // hidden (opacity 0, set in its own CSS) until the first pointermove —
+  // nothing here runs on its own. Used by both the hero background grid
+  // and the heading spotlight; each supplies its own masked-and-colored
+  // `target` element, this just drives the shared position/visibility.
+  function bindPointerSpotlight(container, target, smoothDuration) {
+    if (typeof gsap === "undefined" || !container || !target) return;
 
     const pos = { x: 0, y: 0 };
     const setX = gsap.quickTo(pos, "x", {
-      duration: 0.5,
+      duration: smoothDuration,
       ease: "power3",
-      onUpdate: () => grid.style.setProperty("--spot-x", pos.x + "px"),
+      onUpdate: () => target.style.setProperty("--spot-x", pos.x + "px"),
     });
     const setY = gsap.quickTo(pos, "y", {
-      duration: 0.5,
+      duration: smoothDuration,
       ease: "power3",
-      onUpdate: () => grid.style.setProperty("--spot-y", pos.y + "px"),
+      onUpdate: () => target.style.setProperty("--spot-y", pos.y + "px"),
     });
 
     let revealed = false;
-    hero.addEventListener("pointermove", (e) => {
-      const rect = hero.getBoundingClientRect();
+    container.addEventListener("pointermove", (e) => {
+      const rect = container.getBoundingClientRect();
       setX(e.clientX - rect.left);
       setY(e.clientY - rect.top);
       if (!revealed) {
         revealed = true;
-        gsap.to(grid, { opacity: 1, duration: 0.6, ease: "power2.out" });
+        gsap.to(target, { opacity: 1, duration: 0.6, ease: "power2.out" });
       }
     });
-    hero.addEventListener("pointerleave", () => {
+    container.addEventListener("pointerleave", () => {
       if (!revealed) return;
       revealed = false;
-      gsap.to(grid, { opacity: 0, duration: 0.6, ease: "power2.out" });
+      gsap.to(target, { opacity: 0, duration: 0.6, ease: "power2.out" });
     });
+  }
+
+  function initHeroGrid() {
+    const hero = document.getElementById("hero");
+    const grid = hero ? hero.querySelector(".hero-grid") : null;
+    bindPointerSpotlight(hero, grid, 0.5);
+  }
+
+  // Exclusive to the hero heading — the duplicate #hero-heading-spot layer
+  // (gold background, black text) is what actually renders the highlight;
+  // this just points the shared cursor-follow mask at it. A little snappier
+  // (0.35s vs the grid's 0.5s) since it's tracking across letter-sized
+  // targets rather than a broad background.
+  function initHeroHeadingSpotlight() {
+    const wrap = document.getElementById("hero-heading-wrap");
+    const spot = document.getElementById("hero-heading-spot");
+    bindPointerSpotlight(wrap, spot, 0.35);
   }
 
   // ---------- Notification preview cards ----------
@@ -525,14 +544,15 @@
     // against running twice: the preloader's own animation (~8.5-9.5s) runs
     // close enough to the fallback timeout below that both the real
     // "vulms:preloaded" event and the fallback could otherwise fire, which
-    // would re-run the entrance/reveal tweens and re-attach the grid's
-    // pointermove listener a second time.
+    // would re-run the entrance/reveal tweens and re-attach the spotlight
+    // pointermove listeners a second time.
     let animationsStarted = false;
     const startAnimations = () => {
       if (animationsStarted) return;
       animationsStarted = true;
       Animations.init();
       initHeroGrid();
+      initHeroHeadingSpotlight();
     };
     if (window.__vulmsPreloaderDone) {
       startAnimations();
