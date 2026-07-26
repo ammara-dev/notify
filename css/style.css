@@ -158,23 +158,35 @@ button:focus-visible {
 
 /* Hero heading spotlight: an exact duplicate of #hero-heading, laid directly
    on top of it, with gold background + black text instead of the base
-   heading's plain white-on-black. Hidden everywhere except a hard-edged
-   circle that follows the pointer (clip-path, not a soft mask gradient —
-   a gradient falloff here reads as a blurry/hazy edge; clip-path gives the
-   crisp geometric cutoff the reference design uses), so it reads as the
-   gold spotlight "revealing" black text as it crosses each letter — outside
-   the circle this layer is fully clipped away, showing the plain white
-   heading beneath. main.js drives --spot-x/--spot-y (smoothed via GSAP
-   quickTo, same technique as .hero-grid) and toggles opacity on hover
-   in/out; nothing here runs on its own. */
+   heading's plain white-on-black. Hidden everywhere except a small circle
+   that follows the pointer, so it reads as a solid gold disc "revealing"
+   black text as it crosses each letter — outside the circle this layer
+   stays hidden, showing the plain white heading beneath. main.js drives
+   --spot-x/--spot-y (smoothed via GSAP quickTo) and toggles opacity on
+   hover in/out; nothing here runs on its own.
+   The mask's two color stops sit at the exact same position (100%, i.e.
+   the full 60px radius) on purpose — CSS treats coincident stops as a
+   hard cut with no interpolation between them, so the circle is a flat
+   solid fill with a crisp edge, not a gradient/glow/feather.
+   The box itself is grown 90px past #hero-heading-wrap on every side
+   (inset: -90px) with matching padding to pull the duplicated text back
+   into visual alignment — 90px is comfortably past the 60px mask radius,
+   so even when the pointer sits right at a letter on the heading's own
+   edge (e.g. the "N" of "Never"), the hard-edged circle still fits fully
+   inside the layer's own box instead of being cut off by it (which reads
+   as a straight/rectangular edge). --spot-x/--spot-y are measured by
+   main.js from #hero-heading-wrap's corner, so the gradient's `at`
+   position adds the same 90px back to land on the same spot. */
 .hero-heading-spot {
   --spot-x: 50%;
   --spot-y: 50%;
+  inset: -90px;
+  padding: 90px;
   margin: 0;
   opacity: 0;
   color: #0b0b0a; /* ink — contrast against the gold fill */
   background-color: #d9a94e; /* gold */
-  -webkit-clip-path: circle(150px at var(--spot-x) var(--spot-y));
-  clip-path: circle(150px at var(--spot-x) var(--spot-y));
+  -webkit-mask-image: radial-gradient(circle 60px at calc(var(--spot-x) + 90px) calc(var(--spot-y) + 90px), #000 100%, transparent 100%);
+  mask-image: radial-gradient(circle 60px at calc(var(--spot-x) + 90px) calc(var(--spot-y) + 90px), #000 100%, transparent 100%);
 }
 
