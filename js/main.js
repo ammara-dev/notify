@@ -134,8 +134,19 @@
   // nothing here runs on its own. Used by both the hero background grid
   // and the heading spotlight; each supplies its own masked-and-colored
   // `target` element, this just drives the shared position/visibility.
-  function bindPointerSpotlight(container, target, smoothDuration) {
+  //
+  // `options.isActive(e)` narrows *where inside container* counts as "over
+  // the spotlight" — without it, any pointermove anywhere in container
+  // reveals the spotlight (the hero grid's case: the whole hero background
+  // is a fair target). The heading spotlight needs tighter scoping, since
+  // `container` there is the heading's overall box, not its actual glyphs.
+  // `options.onToggle(active)` fires on every reveal/hide, so callers can
+  // sync unrelated UI (the custom cursor hiding itself under the heading
+  // spotlight) without this helper knowing anything about that cursor.
+  function bindPointerSpotlight(container, target, smoothDuration, options = {}) {
     if (typeof gsap === "undefined" || !container || !target) return;
+    const isActive = options.isActive || (() => true);
+    const onToggle = options.onToggle || (() => {});
 
     const pos = { x: 0, y: 0 };
     const setX = gsap.quickTo(pos, "x", {
@@ -150,20 +161,28 @@
     });
 
     let revealed = false;
+    const hide = () => {
+      if (!revealed) return;
+      revealed = false;
+      gsap.to(target, { opacity: 0, duration: 0.6, ease: "power2.out" });
+      onToggle(false);
+    };
+
     container.addEventListener("pointermove", (e) => {
+      if (!isActive(e)) {
+        hide();
+        return;
+      }
       const rect = container.getBoundingClientRect();
       setX(e.clientX - rect.left);
       setY(e.clientY - rect.top);
       if (!revealed) {
         revealed = true;
         gsap.to(target, { opacity: 1, duration: 0.6, ease: "power2.out" });
+        onToggle(true);
       }
     });
-    container.addEventListener("pointerleave", () => {
-      if (!revealed) return;
-      revealed = false;
-      gsap.to(target, { opacity: 0, duration: 0.6, ease: "power2.out" });
-    });
+    container.addEventListener("pointerleave", hide);
   }
 
   function initHeroGrid() {
@@ -177,10 +196,24 @@
   // this just points the shared cursor-follow mask at it. A little snappier
   // (0.35s vs the grid's 0.5s) since it's tracking across letter-sized
   // targets rather than a broad background.
+  //
+  // container is #hero-heading-wrap, which (being a normal block-level box)
+  // spans the full heading column width even on short lines like "A" — so
+  // isActive narrows "active" down to pointer events that actually
+  // originate from one of #hero-heading's line spans (each sized to its
+  // own text via `w-fit`), not just anywhere inside that wider box.
+  // onToggle hides the custom cursor for exactly as long as the spotlight
+  // is showing, so the two never render on top of each other.
   function initHeroHeadingSpotlight() {
     const wrap = document.getElementById("hero-heading-wrap");
     const spot = document.getElementById("hero-heading-spot");
-    bindPointerSpotlight(wrap, spot, 0.35);
+    const cursor = document.getElementById("custom-cursor");
+    bindPointerSpotlight(wrap, spot, 0.35, {
+      isActive: (e) => !!(e.target && e.target.closest && e.target.closest("#hero-heading > span")),
+      onToggle: (active) => {
+        if (cursor) cursor.classList.toggle("is-suppressed", active);
+      },
+    });
   }
 
   // ---------- Custom cursor ----------
@@ -221,8 +254,12 @@
     // Delegated on `document` (rather than bound per-element) so it still
     // picks up content main.js renders later — cards, notification rows,
     // filter pills — without needing a re-bind pass after each render.
+    // #hero-heading is excluded: it has its own suppress/spotlight handling
+    // in initHeroHeadingSpotlight, which is the more specific behavior for
+    // that element — letting this generic hover-scale also apply there
+    // would fight it over the same "is-active"-ish state.
     const INTERACTIVE_SELECTOR =
-      "a, button, input, select, textarea, summary, [role='button'], .card-hover, h1, h2, h3";
+      "a, button, input, select, textarea, summary, [role='button'], .card-hover, h1:not(#hero-heading), h2, h3";
     document.addEventListener("pointerover", (e) => {
       if (e.target.closest && e.target.closest(INTERACTIVE_SELECTOR)) {
         cursor.classList.add("is-active");

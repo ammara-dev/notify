@@ -230,6 +230,13 @@ html.has-custom-cursor * {
 #custom-cursor.is-visible {
   opacity: 1;
 }
+/* main.js toggles this for exactly as long as the pointer is over the hero
+   heading's own spotlight effect, so the dot never shows on top of it —
+   !important because .is-visible (also just opacity) could otherwise win
+   on source order alone when both classes are present at once. */
+#custom-cursor.is-suppressed {
+  opacity: 0 !important;
+}
 .custom-cursor-dot {
   position: absolute;
   top: 0;
