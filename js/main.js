@@ -51,6 +51,10 @@
       factDots: $("#fact-dots"),
 
       scrollCue: $("#scroll-cue"),
+
+      navTrigger: $("#nav-trigger"),
+      siteNav: $("#site-nav"),
+      navLinks: document.querySelectorAll("#site-nav .nav-link"),
     });
   }
 
@@ -326,6 +330,33 @@
     els.scrollCue?.addEventListener("click", () => Animations.scrollTo("#setup"));
   }
 
+  // ---------- Hero nav (hamburger -> X, slide-down panel) ----------
+
+  function setNavOpen(open) {
+    els.navTrigger.setAttribute("aria-expanded", String(open));
+    els.navTrigger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    els.siteNav.dataset.open = String(open);
+    els.siteNav.setAttribute("aria-hidden", String(!open));
+    els.siteNav.classList.toggle("pointer-events-none", !open);
+  }
+
+  function bindNav() {
+    if (!els.navTrigger || !els.siteNav) return;
+    els.navTrigger.addEventListener("click", () => {
+      setNavOpen(els.siteNav.dataset.open !== "true");
+    });
+    els.navLinks.forEach((link) => {
+      link.addEventListener("click", (e) => {
+        e.preventDefault();
+        setNavOpen(false);
+        Animations.scrollTo(link.getAttribute("href"));
+      });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && els.siteNav.dataset.open === "true") setNavOpen(false);
+    });
+  }
+
   function init() {
     cacheEls();
     setMode("salary");
@@ -337,6 +368,7 @@
     renderSubscriptions();
     initFacts();
     bindScrollCue();
+    bindNav();
     if (window.lucide) lucide.createIcons();
 
     // Hero/scroll animations wait for the preloader to hand off so nothing

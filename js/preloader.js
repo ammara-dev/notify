@@ -6,7 +6,8 @@
  * Ported from a React/GSAP component. Kept: per-letter wave-fill clipping
  * (the actual visual mechanic), the closing zoom/fade, and the zoom
  * converging on one specific letter's measured position (here, the
- * closing "t" of "TrueCost") rather than a generic centered scale.
+ * "C" of "TrueCost" — the letter that stands for "Cost") rather than a
+ * generic centered scale.
  * Dropped: the other site's React Context "handoff to a smiley" step —
  * TrueCost's preloader has no such element to hand off to, so the overlay
  * just fades away to reveal the page underneath once the zoom is under way.
@@ -31,6 +32,22 @@
  *    unreliable in this engine (some letters silently never got their fill
  *    applied). Instead there's one clip-path shaped to the whole word,
  *    applied once to a group containing all 8 independently-animated fills.
+ *  - Each letter's fill still runs through that same clip/rise mechanism,
+ *    but no two letters ripple alike: period, amplitude, peak sharpness
+ *    and loop speed all vary per letter (see WAVE_STYLES) so the word
+ *    reads as eight small, distinct currents rather than one wave shape
+ *    stamped under every glyph. A light SVG "goo" filter (blur + an
+ *    alpha-contrast feColorMatrix, applied to the fill group before the
+ *    clip) rounds the bezier peaks into something closer to a real liquid
+ *    surface than a plain wavy line.
+ *  - Each letter's water level is anchored so the fill fraction always
+ *    equals the progress fraction exactly (0% empty, 50% half, 100% full):
+ *    waterBottom sits `buf` below the glyph's own bottom and waterTop
+ *    `buf` *above* its own top — symmetric on both ends. An earlier
+ *    version had waterTop wrongly subtracting buf instead of adding it,
+ *    which let the fill visually finish as early as ~90% of the way
+ *    through the progress tween (worse for letters with a bigger
+ *    amplitude/sharpness), well before the counter actually hit 100.
  *
  * On completion (or on any failure — this must never leave the site stuck
  * behind an opaque overlay) it sets `window.__truecostPreloaderDone = true`
@@ -58,16 +75,38 @@
   const GOLD = "#D9A94E";
 
   const VB_W = 700;
-  const PERIOD = 130;
-  const AMPLITUDE = 6;
   const PERIODS = 8;
   const DEPTH = 900;
   const FONT_SIZE = 120;
   const TEXT_Y = 170;
   const WORD = "TrueCost";
-  const T_INDEX = WORD.indexOf("t"); // closing "t" — the letter the closing zoom converges on
+  const ZOOM_LETTER_INDEX = WORD.indexOf("C"); // "C" (for Cost) — the letter the closing zoom converges on
   const VIEWBOX_PAD = 24;
+  // A few units of guaranteed overlap at the very top so v=100% always
+  // reads as completely full even after the goo filter's blur softens
+  // that edge by a pixel or two — without this, 100% could still show a
+  // faint sliver of unfilled gray at the top of tall letters.
+  const TOP_SAFETY = 6;
   const SSR_SAFE_WATER_LOW = 700;
+
+  // One "style" per letter — period, amplitude, peak sharpness (how much
+  // taller than a plain sine the crest/trough is) and loop duration — so
+  // every glyph's fill ripples with its own distinct character instead of
+  // all eight sharing one wave shape at different phases. Cycles by index
+  // (via modulo below) so a longer or shorter WORD still gets full variety.
+  // Kept gentle (sharpness close to 1, moderate amplitude) plus the goo
+  // filter below so the variety reads as a smooth liquid surface rather
+  // than a jagged spike — the earlier, more extreme values looked jittery.
+  const WAVE_STYLES = [
+    { period: 130, amplitude: 5, sharpness: 1.15, duration: 3.4 },
+    { period: 104, amplitude: 6, sharpness: 1.3, duration: 2.8 },
+    { period: 156, amplitude: 4.5, sharpness: 1.05, duration: 4.0 },
+    { period: 118, amplitude: 5.5, sharpness: 1.25, duration: 3.1 },
+    { period: 142, amplitude: 4.8, sharpness: 1.1, duration: 3.7 },
+    { period: 96, amplitude: 6.2, sharpness: 1.35, duration: 2.5 },
+    { period: 134, amplitude: 5.2, sharpness: 1.2, duration: 3.5 },
+    { period: 110, amplitude: 5.8, sharpness: 1.3, duration: 2.9 },
+  ];
 
   function wait(ms) {
     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -77,21 +116,20 @@
     return new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   }
 
-  function buildWavePath() {
-    const startX = -PERIOD * 2;
+  function buildWavePath(period, amplitude, sharpness) {
+    const startX = -period * 2;
     let d = `M ${startX},0 `;
     for (let i = 0; i < PERIODS; i++) {
-      const x0 = startX + i * PERIOD;
-      const half = PERIOD / 2;
-      d += `C ${x0 + half * 0.5},${-AMPLITUDE * 1.5} ${x0 + half * 0.5},${-AMPLITUDE * 1.5} ${x0 + half},0 `;
-      d += `C ${x0 + half * 1.5},${AMPLITUDE * 1.5} ${x0 + half * 1.5},${AMPLITUDE * 1.5} ${x0 + PERIOD},0 `;
+      const x0 = startX + i * period;
+      const half = period / 2;
+      const peak = amplitude * sharpness;
+      d += `C ${x0 + half * 0.5},${-peak} ${x0 + half * 0.5},${-peak} ${x0 + half},0 `;
+      d += `C ${x0 + half * 1.5},${peak} ${x0 + half * 1.5},${peak} ${x0 + period},0 `;
     }
-    const endX = startX + PERIODS * PERIOD;
+    const endX = startX + PERIODS * period;
     d += `L ${endX},${DEPTH} L ${startX},${DEPTH} Z`;
     return d;
   }
-
-  const WAVE_PATH_D = buildWavePath();
 
   function finish(prevOverflow) {
     window.__truecostPreloaderDone = true;
@@ -155,20 +193,51 @@
       clipText.textContent = WORD;
       clipPath.appendChild(clipText);
       defs.appendChild(clipPath);
+
+      // The "goo" trick (blur, then a steep alpha-contrast matrix to snap
+      // the blur back toward solid) — the one piece worth reusing from the
+      // gooey-menu reference; everything else there (menu, hamburger,
+      // icons) is unrelated. Here it just rounds off the wave's bezier
+      // peaks into something that reads as liquid rather than a jagged
+      // curve, without touching the crisp clip-path edge of the letters
+      // themselves (the clip is applied to the already-goo'd result).
+      const goo = document.createElementNS(svgNS, "filter");
+      goo.setAttribute("id", "preloader-wave-goo");
+      goo.setAttribute("x", "-20%");
+      goo.setAttribute("y", "-20%");
+      goo.setAttribute("width", "140%");
+      goo.setAttribute("height", "140%");
+      const gooBlur = document.createElementNS(svgNS, "feGaussianBlur");
+      gooBlur.setAttribute("in", "SourceGraphic");
+      gooBlur.setAttribute("stdDeviation", "1.6");
+      gooBlur.setAttribute("result", "blur");
+      const gooMatrix = document.createElementNS(svgNS, "feColorMatrix");
+      gooMatrix.setAttribute("in", "blur");
+      gooMatrix.setAttribute("mode", "matrix");
+      gooMatrix.setAttribute("values", "1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9");
+      goo.appendChild(gooBlur);
+      goo.appendChild(gooMatrix);
+      defs.appendChild(goo);
+
       svg.insertBefore(defs, baseText);
 
-      // The wave's ripple-peak deviation from its own waterline, measured
-      // directly off the actual path geometry rather than derived
-      // analytically. This is what keeps the visible fill starting at
-      // exactly 0% and finishing at exactly 100%, in sync with the
-      // percentage counter, no matter how big AMPLITUDE is made.
-      const waveProbe = document.createElementNS(svgNS, "path");
-      waveProbe.setAttribute("d", WAVE_PATH_D);
-      svg.appendChild(waveProbe);
-      const buf = -waveProbe.getBBox().y;
-      svg.removeChild(waveProbe);
+      // Each wave's ripple-peak deviation from its own waterline, measured
+      // directly off that letter's own path geometry rather than derived
+      // analytically. Combined with the symmetric +buf/-buf below, this is
+      // what keeps every letter's visible fill exactly matching the
+      // progress fraction — 0% empty, 50% half, 100% full — regardless of
+      // that letter's own amplitude.
+      function measureWaveBuf(d) {
+        const probe = document.createElementNS(svgNS, "path");
+        probe.setAttribute("d", d);
+        svg.appendChild(probe);
+        const buf = -probe.getBBox().y;
+        svg.removeChild(probe);
+        return buf;
+      }
 
       const fillGroup = document.createElementNS(svgNS, "g");
+      fillGroup.setAttribute("filter", "url(#preloader-wave-goo)");
       fillGroup.setAttribute("clip-path", "url(#preloader-word-clip)");
       svg.appendChild(fillGroup);
 
@@ -181,11 +250,15 @@
         const capTop = TEXT_Y - m.actualBoundingBoxAscent;
         const descBottom = TEXT_Y + m.actualBoundingBoxDescent;
 
+        const style = WAVE_STYLES[i % WAVE_STYLES.length];
+        const waveD = buildWavePath(style.period, style.amplitude, style.sharpness);
+        const buf = measureWaveBuf(waveD);
+
         const waveY = document.createElementNS(svgNS, "g");
         waveY.setAttribute("transform", `translate(0, ${SSR_SAFE_WATER_LOW})`);
         const waveX = document.createElementNS(svgNS, "g");
         const path = document.createElementNS(svgNS, "path");
-        path.setAttribute("d", WAVE_PATH_D);
+        path.setAttribute("d", waveD);
         path.setAttribute("fill", GOLD);
         waveX.appendChild(path);
         waveY.appendChild(waveX);
@@ -197,8 +270,10 @@
           ch,
           x,
           width: m.width,
+          period: style.period,
+          waveDuration: style.duration,
           waterBottom: descBottom + buf,
-          waterTop: capTop - buf,
+          waterTop: capTop + buf - TOP_SAFETY,
           capTop,
           descBottom,
         };
@@ -233,14 +308,15 @@
       }
 
       if (!reduceMotion) {
-        // Each letter starts at a different point in the wave cycle so they
-        // ripple independently rather than all pulsing in perfect unison —
-        // the shared tween below then moves every letter by the same
-        // relative delta each loop, preserving that per-letter offset.
-        letterWaveXGroups.forEach((g, i) => {
-          gsap.set(g, { x: -(i / letters.length) * PERIOD });
+        // Every letter loops its own wave independently now — its own
+        // period (so the scroll distance always matches that letter's own
+        // pattern width and loops seamlessly) at its own speed, starting at
+        // a different point in its cycle so no two letters ripple in unison.
+        letters.forEach((l, i) => {
+          const g = letterWaveXGroups[i];
+          gsap.set(g, { x: -(i / letters.length) * l.period });
+          gsap.to(g, { x: "-=" + l.period, duration: l.waveDuration, ease: "none", repeat: -1 });
         });
-        gsap.to(letterWaveXGroups, { x: "-=" + PERIOD, duration: 3.2, ease: "none", repeat: -1 });
       }
 
       if (!reduceMotion) {
@@ -273,21 +349,21 @@
         return;
       }
 
-      // Zoom converges on the closing "t" glyph — computed directly from
-      // its own measured position/size, so the closing zoom reads as
-      // pulling away from a specific point in the word rather than a
-      // generic centered scale. Falls back to a centered zoom if anything
-      // about the measurement isn't available.
+      // Zoom converges on the "C" glyph — computed directly from its own
+      // measured position/size, so the closing zoom reads as pulling away
+      // from a specific point in the word rather than a generic centered
+      // scale. Falls back to a centered zoom if anything about the
+      // measurement isn't available.
       let originX = "50%";
       let originY = "50%";
       try {
-        const tLetter = letters[T_INDEX];
+        const zoomLetter = letters[ZOOM_LETTER_INDEX];
         const svgRect = svg.getBoundingClientRect();
         const scaleRect = scaleEl.getBoundingClientRect();
         const vb = svg.getAttribute("viewBox").split(" ").map(Number);
         const unitPx = svgRect.width / vb[2];
-        const cx = tLetter.x + tLetter.width / 2;
-        const cy = (tLetter.capTop + TEXT_Y) / 2;
+        const cx = zoomLetter.x + zoomLetter.width / 2;
+        const cy = (zoomLetter.capTop + TEXT_Y) / 2;
         originX = `${(svgRect.left - scaleRect.left) + (cx - vb[0]) * unitPx}px`;
         originY = `${(svgRect.top - scaleRect.top) + (cy - vb[1]) * unitPx}px`;
       } catch (e) {

@@ -37,7 +37,7 @@
       @apply text-paper-muted;
     }
   </style>
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=2" />
 </head>
 <body class="bg-ink text-paper font-sans antialiased selection:bg-gold selection:text-ink">
 
@@ -55,6 +55,24 @@
 
   <!-- HERO -->
   <section id="hero" class="min-h-screen flex flex-col justify-center px-6 md:px-12 relative">
+    <button id="nav-trigger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"
+      class="absolute top-6 right-6 md:top-8 md:right-10 z-50 w-11 h-11 rounded-full bg-ink-800 border border-ink-700 hover:border-gold transition-colors flex items-center justify-center">
+      <span class="relative w-5 h-4 block">
+        <span class="nav-bar nav-bar-1"></span>
+        <span class="nav-bar nav-bar-2"></span>
+        <span class="nav-bar nav-bar-3"></span>
+      </span>
+    </button>
+
+    <nav id="site-nav" data-open="false" aria-hidden="true"
+      class="absolute inset-0 z-40 flex flex-col items-center justify-center gap-6 md:gap-8 bg-ink-800 pointer-events-none">
+      <a href="#setup" class="nav-link font-display text-3xl md:text-5xl font-semibold text-paper hover:text-gold transition-colors">Set your rate</a>
+      <a href="#converter" class="nav-link font-display text-3xl md:text-5xl font-semibold text-paper hover:text-gold transition-colors">Try it</a>
+      <a href="#presets" class="nav-link font-display text-3xl md:text-5xl font-semibold text-paper hover:text-gold transition-colors">Common purchases</a>
+      <a href="#recurring" class="nav-link font-display text-3xl md:text-5xl font-semibold text-paper hover:text-gold transition-colors">Recurring costs</a>
+      <a href="#facts" class="nav-link font-display text-3xl md:text-5xl font-semibold text-paper hover:text-gold transition-colors">Did you know</a>
+    </nav>
+
     <div class="max-w-4xl">
       <p class="reveal font-sans text-gold text-sm md:text-base tracking-widest uppercase mb-6">TrueCost</p>
       <h1 class="reveal font-display font-semibold text-5xl sm:text-6xl md:text-8xl leading-[0.95] text-paper">
@@ -211,6 +229,6 @@
   <script src="js/calculator.js?v=6"></script>
   <script src="js/storage.js?v=6"></script>
   <script src="js/animations.js?v=6"></script>
-  <script src="js/main.js?v=6"></script>
+  <script src="js/main.js?v=7"></script>
 </body>
 </html>
