@@ -1,70 +1,55 @@
 /**
- * Wires calculator.js + storage.js + copy.js + animations.js to the DOM.
- * No calculation or copy logic lives here — only orchestration.
+ * Wires data.js + animations.js to the DOM. All app data is static mock
+ * data (see data.js) — everything here is rendering + interaction, no
+ * fetches, no persistence.
  */
 (function () {
   "use strict";
 
   const state = {
-    hourlyRate: null,
-    mode: "salary",
-    subscriptions: [],
-    tasks: [],
-    frogId: null,
+    notifFilter: "all",
+    notifSearch: "",
+    notifSort: "newest",
   };
 
-  const $ = (sel) => document.querySelector(sel);
+  const FILTER_LABELS = {
+    all: "All",
+    assignment: "Assignments",
+    quiz: "Quizzes",
+    notice: "Notices",
+    fee: "Fees",
+    result: "Results",
+  };
 
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  const $ = (sel) => document.querySelector(sel);
   const els = {};
 
   function cacheEls() {
     Object.assign(els, {
-      modeTabs: document.querySelectorAll(".mode-tab"),
-      salaryFields: $("#salary-fields"),
-      hourlyFields: $("#hourly-fields"),
-      inputSalary: $("#input-salary"),
-      inputHoursDay: $("#input-hours-day"),
-      inputDaysWeek: $("#input-days-week"),
-      inputHourlyRate: $("#input-hourly-rate"),
-      setupForm: $("#setup-form"),
-      setupError: $("#setup-error"),
-      savedBadge: $("#setup-saved-badge"),
-      savedRateDisplay: $("#saved-rate-display"),
-      editRateBtn: $("#edit-rate-btn"),
-
-      converterLock: $("#converter-lock"),
-      converterBody: $("#converter-body"),
-      priceInput: $("#price-input"),
-      resultValue: $("#result-value"),
-      resultUnit: $("#result-unit"),
-      resultLine: $("#result-line"),
-
-      presetsGrid: $("#presets-grid"),
-
-      subForm: $("#sub-form"),
-      subName: $("#sub-name"),
-      subPrice: $("#sub-price"),
-      subList: $("#sub-list"),
-      subTotal: $("#sub-total"),
-      subTotalValue: $("#sub-total-value"),
-      subTotalLine: $("#sub-total-line"),
-
-      taskForm: $("#task-form"),
-      taskName: $("#task-name"),
-      taskList: $("#task-list"),
-      taskEmpty: $("#task-empty"),
-      taskLockedNote: $("#task-locked-note"),
-      frogReward: $("#frog-reward"),
-      frogRewardLine: $("#frog-reward-line"),
-
-      factText: $("#fact-text"),
-      factDots: $("#fact-dots"),
-
-      scrollCue: $("#scroll-cue"),
-
       navTrigger: $("#nav-trigger"),
       siteNav: $("#site-nav"),
-      navLinks: document.querySelectorAll("#site-nav .nav-link"),
+
+      previewGrid: $("#preview-grid"),
+      dashboardGrid: $("#dashboard-grid"),
+      timelineList: $("#timeline-list"),
+
+      notifSearch: $("#notif-search"),
+      notifSort: $("#notif-sort"),
+      notifFilters: $("#notif-filters"),
+      notifEmpty: $("#notif-empty"),
+      notifList: $("#notif-list"),
+
+      statsGrid: $("#stats-grid"),
+      faqList: $("#faq-list"),
+
+      contactForm: $("#contact-form"),
+      contactName: $("#contact-name"),
+      contactEmail: $("#contact-email"),
+      contactMessage: $("#contact-message"),
+      contactSuccess: $("#contact-success"),
+      contactReset: $("#contact-reset"),
     });
   }
 
@@ -76,362 +61,24 @@
     };
   }
 
-  function formatMoney(n) {
-    return "Rs " + Math.round(n).toLocaleString("en-PK");
+  function formatDate(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    return `${d} ${MONTHS[m - 1]}`;
   }
 
-  // ---------- Setup / rate ----------
-
-  function setMode(mode) {
-    state.mode = mode;
-    els.modeTabs.forEach((btn) => {
-      const active = btn.dataset.mode === mode;
-      btn.setAttribute("aria-pressed", String(active));
-      btn.classList.toggle("bg-gold", active);
-      btn.classList.toggle("text-ink", active);
-      btn.classList.toggle("text-paper-muted", !active);
-    });
-    els.salaryFields.classList.toggle("hidden", mode !== "salary");
-    els.hourlyFields.classList.toggle("hidden", mode !== "hourly");
+  function parseTimeMinutes(t) {
+    const [time, ampm] = t.split(" ");
+    let [h, m] = time.split(":").map(Number);
+    if (ampm === "PM" && h !== 12) h += 12;
+    if (ampm === "AM" && h === 12) h = 0;
+    return h * 60 + m;
   }
 
-  function computeRateFromForm() {
-    if (state.mode === "hourly") {
-      const rate = parseFloat(els.inputHourlyRate.value);
-      return rate > 0 ? rate : null;
-    }
-    const salary = parseFloat(els.inputSalary.value);
-    const hoursDay = parseFloat(els.inputHoursDay.value);
-    const daysWeek = parseFloat(els.inputDaysWeek.value);
-    if (!(salary > 0) || !(hoursDay > 0) || !(daysWeek > 0)) return null;
-    return Calculator.getHourlyRateFromSalary(salary, hoursDay, daysWeek);
+  function sortKey(n) {
+    return `${n.date}T${String(parseTimeMinutes(n.time)).padStart(4, "0")}`;
   }
 
-  function showSavedState(rate) {
-    els.savedBadge.classList.remove("hidden");
-    els.savedRateDisplay.textContent = `${formatMoney(rate)} / hour`;
-  }
-
-  function applyRate(rate, { persist } = { persist: true }) {
-    state.hourlyRate = rate;
-    if (persist) {
-      Storage.saveSetup({
-        mode: state.mode,
-        salary: els.inputSalary.value,
-        hoursDay: els.inputHoursDay.value,
-        daysWeek: els.inputDaysWeek.value,
-        hourlyRate: els.inputHourlyRate.value,
-      });
-    }
-    showSavedState(rate);
-    unlockConverter();
-    updateConverter();
-    renderSubscriptions();
-  }
-
-  function unlockConverter() {
-    const enabled = state.hourlyRate != null;
-    els.converterLock.classList.toggle("hidden", enabled);
-    els.converterBody.classList.toggle("hidden", !enabled);
-    els.priceInput.disabled = !enabled;
-  }
-
-  function restoreSetup() {
-    const saved = Storage.loadSetup();
-    if (!saved) {
-      unlockConverter();
-      return;
-    }
-    setMode(saved.mode || "salary");
-    if (saved.salary) els.inputSalary.value = saved.salary;
-    if (saved.hoursDay) els.inputHoursDay.value = saved.hoursDay;
-    if (saved.daysWeek) els.inputDaysWeek.value = saved.daysWeek;
-    if (saved.hourlyRate) els.inputHourlyRate.value = saved.hourlyRate;
-
-    const rate = saved.mode === "hourly"
-      ? parseFloat(saved.hourlyRate)
-      : Calculator.getHourlyRateFromSalary(
-          parseFloat(saved.salary) || 0,
-          parseFloat(saved.hoursDay) || 8,
-          parseFloat(saved.daysWeek) || 5
-        );
-
-    if (rate > 0) {
-      state.hourlyRate = rate;
-      showSavedState(rate);
-    }
-    unlockConverter();
-  }
-
-  function bindSetup() {
-    els.modeTabs.forEach((btn) => {
-      btn.addEventListener("click", () => setMode(btn.dataset.mode));
-    });
-
-    els.setupForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const rate = computeRateFromForm();
-      if (!rate) {
-        els.setupError.textContent = "Please fill in valid, positive numbers.";
-        els.setupError.classList.remove("hidden");
-        return;
-      }
-      els.setupError.classList.add("hidden");
-      applyRate(rate);
-      Animations.scrollTo("#converter");
-      els.priceInput.focus({ preventScroll: true });
-    });
-
-    els.editRateBtn.addEventListener("click", () => {
-      els.savedBadge.classList.add("hidden");
-      $("#input-salary")?.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-  }
-
-  // ---------- Live converter ----------
-
-  function updateConverter() {
-    const price = parseFloat(els.priceInput.value);
-    if (state.hourlyRate == null || !(price > 0)) {
-      Animations.animateNumber(els.resultValue, 0, 0);
-      els.resultUnit.textContent = "";
-      els.resultLine.textContent = "";
-      return;
-    }
-    const hours = Calculator.priceToHours(price, state.hourlyRate);
-    const { unit, value } = Calculator.formatDuration(hours);
-    const decimals = Number.isInteger(value) ? 0 : 1;
-    Animations.animateNumber(els.resultValue, value, decimals);
-    els.resultUnit.textContent = Calculator.unitLabel(unit, value);
-    Animations.fadeSwap(els.resultLine, () => {
-      els.resultLine.textContent = Copy.resultLine(hours);
-    });
-  }
-
-  function bindConverter() {
-    const debounced = debounce(updateConverter, 150);
-    els.priceInput.addEventListener("input", debounced);
-  }
-
-  // ---------- Presets ----------
-
-  function renderPresets() {
-    els.presetsGrid.innerHTML = Copy.PRESETS.map(
-      (p) => `
-      <button type="button" data-price="${p.price}" data-id="${p.id}"
-        class="preset-card group flex flex-col items-start gap-3 rounded-2xl border border-ink-700 bg-ink-800 px-5 py-5 text-left hover:border-gold transition-colors">
-        <i data-lucide="${p.icon}" class="w-5 h-5 text-gold"></i>
-        <span class="text-paper font-medium">${p.label}</span>
-        <span class="text-paper-muted text-sm">${formatMoney(p.price)}</span>
-      </button>`
-    ).join("");
-    if (window.lucide) lucide.createIcons();
-
-    els.presetsGrid.querySelectorAll(".preset-card").forEach((card) => {
-      card.addEventListener("click", () => {
-        els.priceInput.value = card.dataset.price;
-        if (state.hourlyRate == null) {
-          Animations.scrollTo("#setup");
-          return;
-        }
-        updateConverter();
-        Animations.scrollTo("#converter");
-      });
-    });
-  }
-
-  // ---------- Recurring subscriptions ----------
-
-  function renderSubscriptions() {
-    els.subList.innerHTML = state.subscriptions
-      .map((s) => {
-        const yearlyHours = state.hourlyRate ? Calculator.yearlyHours(s.price, state.hourlyRate) : 0;
-        const { unit, value } = Calculator.formatDuration(yearlyHours);
-        const timeText = state.hourlyRate ? `${value} ${Calculator.unitLabel(unit, value)} / year` : "";
-        return `
-        <li class="flex items-center justify-between gap-4 rounded-xl border border-ink-700 bg-ink-800 px-5 py-4">
-          <div class="min-w-0">
-            <p class="text-paper truncate">${escapeHtml(s.label)}</p>
-            <p class="text-paper-muted text-sm">${formatMoney(s.price)} / month${timeText ? " · " + timeText : ""}</p>
-          </div>
-          <button type="button" data-id="${s.id}" class="sub-remove text-paper-muted hover:text-red-400 shrink-0" aria-label="Remove">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </li>`;
-      })
-      .join("");
-    if (window.lucide) lucide.createIcons();
-
-    els.subList.querySelectorAll(".sub-remove").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.subscriptions = state.subscriptions.filter((s) => s.id !== btn.dataset.id);
-        Storage.saveSubscriptions(state.subscriptions);
-        renderSubscriptions();
-      });
-    });
-
-    updateSubTotal();
-  }
-
-  function updateSubTotal() {
-    if (!state.subscriptions.length || state.hourlyRate == null) {
-      els.subTotal.classList.add("hidden");
-      return;
-    }
-    const monthlyTotal = state.subscriptions.reduce((sum, s) => sum + s.price, 0);
-    const yearlyHrs = Calculator.yearlyHours(monthlyTotal, state.hourlyRate);
-    const { unit, value } = Calculator.formatDuration(yearlyHrs);
-    const days = yearlyHrs / Calculator.HOURS_PER_WORKDAY;
-
-    els.subTotal.classList.remove("hidden");
-    els.subTotalValue.textContent = `${value} ${Calculator.unitLabel(unit, value)}`;
-    els.subTotalLine.textContent = Copy.recurringLine(days);
-  }
-
-  function escapeHtml(str) {
-    const div = document.createElement("div");
-    div.textContent = str;
-    return div.innerHTML;
-  }
-
-  function bindSubscriptions() {
-    state.subscriptions = Storage.loadSubscriptions() || [];
-    els.subForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const label = els.subName.value.trim();
-      const price = parseFloat(els.subPrice.value);
-      if (!label || !(price > 0)) return;
-      state.subscriptions.push({ id: "sub-" + Date.now(), label, price });
-      Storage.saveSubscriptions(state.subscriptions);
-      els.subForm.reset();
-      renderSubscriptions();
-    });
-  }
-
-  // ---------- Today's Frog ----------
-
-  function persistTasks() {
-    Storage.saveTasks(state.tasks, state.frogId);
-  }
-
-  function renderTasks() {
-    els.taskEmpty.classList.toggle("hidden", state.tasks.length > 0);
-
-    const frogTask = state.tasks.find((t) => t.id === state.frogId) || null;
-    const frogDone = !!frogTask?.done;
-    const locked = frogTask != null && !frogDone;
-
-    els.taskList.innerHTML = state.tasks
-      .map((t) => {
-        const isFrog = t.id === state.frogId;
-        const lockedRow = locked && !isFrog;
-        return `
-        <li class="task-item flex items-center gap-3 rounded-xl border px-5 py-4 transition-opacity duration-300 ${isFrog ? "border-gold/40 bg-gold/5" : "border-ink-700 bg-ink-800"} ${lockedRow ? "opacity-40 pointer-events-none" : ""}" data-id="${t.id}">
-          <button type="button" class="task-toggle shrink-0 w-6 h-6 rounded-full border flex items-center justify-center transition-colors ${t.done ? "bg-gold border-gold" : "border-ink-700 hover:border-gold"}" aria-label="${t.done ? "Mark not done" : "Mark done"}">
-            <i data-lucide="check" class="w-3.5 h-3.5 text-ink ${t.done ? "" : "hidden"}"></i>
-          </button>
-          <p class="task-label flex-1 min-w-0 truncate ${t.done ? "text-paper-muted line-through" : "text-paper"}">${escapeHtml(t.label)}</p>
-          ${
-            isFrog
-              ? `<span class="text-xs uppercase tracking-widest text-gold shrink-0">Today's frog</span>`
-              : `<button type="button" class="task-frog-btn shrink-0 text-paper-muted hover:text-gold transition-colors text-xs uppercase tracking-widest" data-id="${t.id}">Make it the frog</button>`
-          }
-          <button type="button" class="task-remove shrink-0 text-paper-muted hover:text-red-400" data-id="${t.id}" aria-label="Remove task">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </li>`;
-      })
-      .join("");
-
-    if (window.lucide) lucide.createIcons();
-
-    els.taskList.querySelectorAll(".task-toggle").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.closest(".task-item").dataset.id;
-        const task = state.tasks.find((t) => t.id === id);
-        if (!task) return;
-        task.done = !task.done;
-        persistTasks();
-        renderTasks();
-      });
-    });
-
-    els.taskList.querySelectorAll(".task-frog-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.frogId = btn.dataset.id;
-        persistTasks();
-        renderTasks();
-      });
-    });
-
-    els.taskList.querySelectorAll(".task-remove").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.id;
-        state.tasks = state.tasks.filter((t) => t.id !== id);
-        if (state.frogId === id) state.frogId = null;
-        persistTasks();
-        renderTasks();
-      });
-    });
-
-    els.taskLockedNote.classList.toggle("hidden", !locked);
-
-    const showReward = frogTask != null && frogDone;
-    els.frogReward.classList.toggle("hidden", !showReward);
-    if (showReward) els.frogRewardLine.textContent = Copy.frogRewardLine();
-  }
-
-  function bindTasks() {
-    const saved = Storage.loadTasks();
-    if (saved) {
-      state.tasks = saved.tasks || [];
-      state.frogId = saved.frogId || null;
-    }
-
-    els.taskForm.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const label = els.taskName.value.trim();
-      if (!label) return;
-      state.tasks.push({ id: "task-" + Date.now(), label, done: false });
-      persistTasks();
-      els.taskForm.reset();
-      renderTasks();
-    });
-  }
-
-  // ---------- Did you know strip ----------
-
-  function initFacts() {
-    const facts = Copy.FACTS;
-    let idx = 0;
-
-    els.factDots.innerHTML = facts
-      .map((_, i) => `<span class="fact-dot w-1.5 h-1.5 rounded-full ${i === 0 ? "bg-gold" : "bg-ink-700"}"></span>`)
-      .join("");
-    const dots = els.factDots.querySelectorAll(".fact-dot");
-
-    function show(i) {
-      Animations.fadeSwap(els.factText, () => {
-        els.factText.textContent = facts[i];
-      });
-      dots.forEach((d, di) => d.classList.toggle("bg-gold", di === i));
-      dots.forEach((d, di) => d.classList.toggle("bg-ink-700", di !== i));
-    }
-
-    show(0);
-    setInterval(() => {
-      idx = (idx + 1) % facts.length;
-      show(idx);
-    }, 6000);
-  }
-
-  // ---------- Scroll cue ----------
-
-  function bindScrollCue() {
-    els.scrollCue?.addEventListener("click", () => Animations.scrollTo("#setup"));
-  }
-
-  // ---------- Hero nav (hamburger -> X, slide-down panel) ----------
+  // ---------- Nav ----------
 
   function setNavOpen(open) {
     els.navTrigger.setAttribute("aria-expanded", String(open));
@@ -439,6 +86,7 @@
     els.siteNav.dataset.open = String(open);
     els.siteNav.setAttribute("aria-hidden", String(!open));
     els.siteNav.classList.toggle("pointer-events-none", !open);
+    document.body.classList.toggle("overflow-hidden", open);
   }
 
   function bindNav() {
@@ -446,43 +94,409 @@
     els.navTrigger.addEventListener("click", () => {
       setNavOpen(els.siteNav.dataset.open !== "true");
     });
-    els.navLinks.forEach((link) => {
-      link.addEventListener("click", (e) => {
-        e.preventDefault();
-        setNavOpen(false);
-        Animations.scrollTo(link.getAttribute("href"));
-      });
-    });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && els.siteNav.dataset.open === "true") setNavOpen(false);
     });
   }
 
+  // Every in-page anchor — header nav, mobile overlay, hero CTAs, scroll
+  // cue, footer links — goes through Lenis via one shared handler.
+  function bindSmoothAnchors() {
+    document.querySelectorAll('a[href^="#"]').forEach((link) => {
+      link.addEventListener("click", (e) => {
+        const href = link.getAttribute("href");
+        if (!href || href === "#") return;
+        const target = document.querySelector(href);
+        if (!target) return;
+        e.preventDefault();
+        if (els.siteNav && els.siteNav.dataset.open === "true") setNavOpen(false);
+        Animations.scrollTo(href);
+      });
+    });
+  }
+
+  function initHeroBlobs() {
+    if (typeof gsap === "undefined") return;
+    document.querySelectorAll(".hero-blob").forEach((el, i) => {
+      gsap.to(el, {
+        x: (i % 2 === 0 ? 1 : -1) * 40,
+        y: (i % 2 === 0 ? -1 : 1) * 30,
+        duration: 9 + i * 2,
+        ease: "sine.inOut",
+        yoyo: true,
+        repeat: -1,
+      });
+    });
+  }
+
+  // ---------- Notification preview cards ----------
+
+  function renderPreviewCards() {
+    els.previewGrid.innerHTML = Data.PREVIEW_NOTIFICATIONS.map((p) => {
+      const meta = Data.NOTIFICATION_TYPES[p.type];
+      return `
+      <div class="reveal card card-hover p-6">
+        <div class="flex items-center justify-between mb-4">
+          <span class="w-11 h-11 rounded-xl bg-${meta.color}/10 border border-${meta.color}/30 flex items-center justify-center">
+            <i data-lucide="${meta.icon}" class="w-5 h-5 text-${meta.color}-400"></i>
+          </span>
+          <span class="badge bg-${meta.color}/10 text-${meta.color}-400">${p.status}</span>
+        </div>
+        <p class="text-gold text-xs uppercase tracking-widest mb-2">${meta.label}</p>
+        <p class="text-paper font-medium mb-2">${p.title}</p>
+        <p class="text-paper-muted text-sm mb-4">${p.description}</p>
+        <div class="flex items-center justify-between text-xs text-paper-muted/70 pt-4 border-t border-ink-700">
+          <span>${p.course}</span>
+          <span>${p.timestamp}</span>
+        </div>
+      </div>`;
+    }).join("");
+    if (window.lucide) lucide.createIcons();
+  }
+
+  // ---------- Dashboard overview ----------
+
+  function renderDashboard() {
+    els.dashboardGrid.innerHTML = Data.DASHBOARD_STATS.map((s) => `
+      <div class="reveal card card-hover p-6">
+        <span class="w-10 h-10 rounded-xl bg-${s.color}/10 border border-${s.color}/30 flex items-center justify-center mb-4">
+          <i data-lucide="${s.icon}" class="w-4 h-4 text-${s.color}-400"></i>
+        </span>
+        <p class="counter-value font-display font-semibold text-3xl md:text-4xl text-paper" data-target="${s.value}">0</p>
+        <p class="text-paper-muted text-sm mt-1">${s.label}</p>
+      </div>
+    `).join("");
+    if (window.lucide) lucide.createIcons();
+
+    els.dashboardGrid.querySelectorAll(".counter-value").forEach((el) => {
+      const target = parseFloat(el.dataset.target);
+      Animations.runOnScroll(el, () => Animations.animateNumber(el, target, 0, 1.2));
+    });
+  }
+
+  // ---------- Deadlines timeline ----------
+
+  function dayLabel(daysLeft) {
+    if (daysLeft < 0) return `${Math.abs(daysLeft)} day${Math.abs(daysLeft) === 1 ? "" : "s"} ago`;
+    if (daysLeft === 0) return "Today";
+    if (daysLeft === 1) return "Tomorrow";
+    return `In ${daysLeft} days`;
+  }
+
+  function renderTimeline() {
+    const sorted = [...Data.DEADLINES].sort((a, b) => a.daysLeft - b.daysLeft);
+    els.timelineList.innerHTML = `
+      <div class="absolute left-[7px] top-2 bottom-2 w-px bg-ink-700"></div>
+      <div class="space-y-5">
+        ${sorted.map((d) => {
+          const meta = Data.DEADLINE_TYPES[d.type];
+          return `
+          <div class="reveal relative pl-9">
+            <span class="absolute left-0 top-2 w-[15px] h-[15px] rounded-full border-2 border-ink bg-${meta.color} ring-4 ring-ink"></span>
+            <div class="card card-hover p-5 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 mb-1.5">
+                  <span class="badge bg-${meta.color}/10 text-${meta.color}-400">${meta.label}</span>
+                  <span class="text-paper-muted text-xs">${d.course}</span>
+                </div>
+                <p class="text-paper font-medium">${d.title}</p>
+              </div>
+              <div class="text-right shrink-0">
+                <p class="font-display font-semibold text-gold">${dayLabel(d.daysLeft)}</p>
+                <p class="text-paper-muted text-xs">${formatDate(d.date)}</p>
+              </div>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  // ---------- Notifications feed ----------
+
+  function renderFilters() {
+    const keys = ["all", ...Object.keys(Data.NOTIFICATION_TYPES)];
+    els.notifFilters.innerHTML = keys.map((key) => `
+      <button type="button" data-type="${key}" class="filter-pill px-4 py-2 rounded-full text-sm font-medium border border-ink-700 transition-colors">${FILTER_LABELS[key]}</button>
+    `).join("");
+
+    updateFilterActiveStates();
+    els.notifFilters.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.notifFilter = btn.dataset.type;
+        updateFilterActiveStates();
+        renderFeed();
+      });
+    });
+  }
+
+  function updateFilterActiveStates() {
+    els.notifFilters.querySelectorAll("button").forEach((btn) => {
+      const active = btn.dataset.type === state.notifFilter;
+      btn.classList.toggle("bg-gold", active);
+      btn.classList.toggle("border-gold", active);
+      btn.classList.toggle("text-ink", active);
+      btn.classList.toggle("text-paper-muted", !active);
+    });
+  }
+
+  function getFilteredNotifications() {
+    const q = state.notifSearch.trim().toLowerCase();
+    let list = Data.NOTIFICATIONS.filter((n) => {
+      if (state.notifFilter !== "all" && n.type !== state.notifFilter) return false;
+      if (!q) return true;
+      return `${n.title} ${n.description} ${n.course}`.toLowerCase().includes(q);
+    });
+
+    const priorityRank = { high: 0, medium: 1, low: 2 };
+    if (state.notifSort === "priority") {
+      list = [...list].sort((a, b) => priorityRank[a.priority] - priorityRank[b.priority] || sortKey(b).localeCompare(sortKey(a)));
+    } else if (state.notifSort === "oldest") {
+      list = [...list].sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
+    } else {
+      list = [...list].sort((a, b) => sortKey(b).localeCompare(sortKey(a)));
+    }
+    return list;
+  }
+
+  function renderNotifItem(n) {
+    const meta = Data.NOTIFICATION_TYPES[n.type];
+    const priorityColor = n.priority === "high" ? "rust" : n.priority === "medium" ? "gold" : "sage";
+    return `
+    <li class="card card-hover p-5 flex gap-4">
+      <span class="w-10 h-10 rounded-xl bg-${meta.color}/10 border border-${meta.color}/30 flex items-center justify-center shrink-0">
+        <i data-lucide="${meta.icon}" class="w-4 h-4 text-${meta.color}-400"></i>
+      </span>
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <p class="text-paper font-medium">${n.title}</p>
+          <span class="badge bg-${priorityColor}/10 text-${priorityColor}-400 capitalize">${n.priority}</span>
+        </div>
+        <p class="text-paper-muted text-sm mb-2">${n.description}</p>
+        <div class="flex flex-wrap items-center gap-3 text-xs text-paper-muted/70">
+          <span class="font-medium text-paper-muted">${n.course}</span>
+          <span>${formatDate(n.date)}</span>
+          <span>${n.time}</span>
+        </div>
+      </div>
+    </li>`;
+  }
+
+  function renderFeed() {
+    const list = getFilteredNotifications();
+    els.notifEmpty.classList.toggle("hidden", list.length > 0);
+    els.notifList.innerHTML = list.map(renderNotifItem).join("");
+    if (window.lucide) lucide.createIcons();
+  }
+
+  function bindFeedControls() {
+    const debouncedSearch = debounce(() => {
+      state.notifSearch = els.notifSearch.value;
+      renderFeed();
+    }, 150);
+    els.notifSearch.addEventListener("input", debouncedSearch);
+
+    els.notifSort.addEventListener("change", () => {
+      state.notifSort = els.notifSort.value;
+      renderFeed();
+    });
+  }
+
+  // ---------- Statistics (circular progress) ----------
+
+  function renderStats() {
+    const R = 54;
+    const C = 2 * Math.PI * R;
+
+    els.statsGrid.innerHTML = Data.PROGRESS_STATS.map((s) => `
+      <div class="reveal flex flex-col items-center">
+        <div class="relative w-28 h-28 md:w-36 md:h-36">
+          <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
+            <circle cx="60" cy="60" r="${R}" fill="none" stroke="currentColor" stroke-width="10" class="text-ink-700"></circle>
+            <circle cx="60" cy="60" r="${R}" fill="none" stroke-width="10" stroke-linecap="round"
+              class="progress-ring text-${s.color}" data-target="${s.value}"
+              style="stroke-dasharray:${C}; stroke-dashoffset:${C};"></circle>
+          </svg>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <span class="progress-value font-display font-semibold text-xl md:text-2xl text-paper">0%</span>
+          </div>
+        </div>
+        <p class="text-paper-muted text-sm mt-4 text-center max-w-[9rem]">${s.label}</p>
+      </div>
+    `).join("");
+
+    els.statsGrid.querySelectorAll(".reveal").forEach((wrap) => {
+      const circle = wrap.querySelector(".progress-ring");
+      const valueEl = wrap.querySelector(".progress-value");
+      const target = parseFloat(circle.dataset.target);
+      const offsetTarget = C - (C * target) / 100;
+
+      Animations.runOnScroll(wrap, () => {
+        if (typeof gsap !== "undefined") {
+          gsap.to(circle, { strokeDashoffset: offsetTarget, duration: 1.4, ease: "power2.out" });
+        } else {
+          circle.style.strokeDashoffset = offsetTarget;
+        }
+        Animations.animateNumber(valueEl, target, 0, 1.2, "%");
+      });
+    });
+  }
+
+  // ---------- FAQ accordion ----------
+
+  function renderFaq() {
+    els.faqList.innerHTML = Data.FAQS.map((f, i) => `
+      <div class="faq-item card" data-index="${i}">
+        <button type="button" class="faq-toggle w-full flex items-center justify-between gap-4 px-5 py-4 text-left">
+          <span class="text-paper font-medium">${f.q}</span>
+          <i data-lucide="chevron-down" class="faq-chevron w-4 h-4 text-paper-muted shrink-0"></i>
+        </button>
+        <div class="faq-body overflow-hidden" style="height:0;">
+          <p class="text-paper-muted text-sm px-5 pb-5">${f.a}</p>
+        </div>
+      </div>
+    `).join("");
+    if (window.lucide) lucide.createIcons();
+
+    els.faqList.querySelectorAll(".faq-toggle").forEach((btn) => {
+      btn.addEventListener("click", () => toggleFaq(btn.closest(".faq-item")));
+    });
+  }
+
+  function openFaq(item) {
+    item.classList.add("faq-open");
+    const body = item.querySelector(".faq-body");
+    const chevron = item.querySelector(".faq-chevron");
+    if (typeof gsap !== "undefined") {
+      gsap.to(body, { height: "auto", duration: 0.35, ease: "power2.inOut" });
+      gsap.to(chevron, { rotate: 180, duration: 0.3, ease: "power2.out" });
+    } else {
+      body.style.height = "auto";
+    }
+  }
+
+  function closeFaq(item) {
+    item.classList.remove("faq-open");
+    const body = item.querySelector(".faq-body");
+    const chevron = item.querySelector(".faq-chevron");
+    if (typeof gsap !== "undefined") {
+      gsap.to(body, { height: 0, duration: 0.35, ease: "power2.inOut" });
+      gsap.to(chevron, { rotate: 0, duration: 0.3, ease: "power2.out" });
+    } else {
+      body.style.height = "0";
+    }
+  }
+
+  function toggleFaq(item) {
+    const isOpen = item.classList.contains("faq-open");
+    els.faqList.querySelectorAll(".faq-item.faq-open").forEach((openItem) => {
+      if (openItem !== item) closeFaq(openItem);
+    });
+    isOpen ? closeFaq(item) : openFaq(item);
+  }
+
+  // ---------- Contact form ----------
+
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function setFieldError(field, message) {
+    const p = els.contactForm.querySelector(`.contact-error[data-for="${field}"]`);
+    const input = els.contactForm.querySelector(`#contact-${field}`);
+    if (message) {
+      p.textContent = message;
+      p.classList.remove("hidden");
+      input.classList.add("border-rust");
+      input.classList.remove("border-ink-700");
+    } else {
+      p.classList.add("hidden");
+      input.classList.remove("border-rust");
+      input.classList.add("border-ink-700");
+    }
+  }
+
+  function validateField(field) {
+    if (field === "name") {
+      const ok = els.contactName.value.trim().length >= 2;
+      setFieldError("name", ok ? "" : "Enter your full name.");
+      return ok;
+    }
+    if (field === "email") {
+      const ok = EMAIL_RE.test(els.contactEmail.value.trim());
+      setFieldError("email", ok ? "" : "Enter a valid email address.");
+      return ok;
+    }
+    const ok = els.contactMessage.value.trim().length >= 10;
+    setFieldError("message", ok ? "" : "Message should be at least 10 characters.");
+    return ok;
+  }
+
+  function bindContactForm() {
+    [
+      ["name", els.contactName],
+      ["email", els.contactEmail],
+      ["message", els.contactMessage],
+    ].forEach(([field, input]) => {
+      input.addEventListener("input", () => {
+        // Only clear an existing error as the user fixes it — don't nag
+        // about the other fields until they actually try to submit.
+        const hasError = !els.contactForm.querySelector(`.contact-error[data-for="${field}"]`).classList.contains("hidden");
+        if (hasError) validateField(field);
+      });
+    });
+
+    els.contactForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const validName = validateField("name");
+      const validEmail = validateField("email");
+      const validMessage = validateField("message");
+      if (!validName || !validEmail || !validMessage) return;
+
+      els.contactForm.classList.add("hidden");
+      els.contactSuccess.classList.remove("hidden");
+      if (typeof gsap !== "undefined") {
+        gsap.from(els.contactSuccess, { opacity: 0, y: 12, duration: 0.4, ease: "power2.out" });
+      }
+    });
+
+    els.contactReset.addEventListener("click", () => {
+      els.contactForm.reset();
+      ["name", "email", "message"].forEach((f) => setFieldError(f, ""));
+      els.contactSuccess.classList.add("hidden");
+      els.contactForm.classList.remove("hidden");
+    });
+  }
+
+  // ---------- Init ----------
+
   function init() {
     cacheEls();
-    setMode("salary");
-    restoreSetup();
-    bindSetup();
-    bindConverter();
-    renderPresets();
-    bindSubscriptions();
-    renderSubscriptions();
-    bindTasks();
-    renderTasks();
-    initFacts();
-    bindScrollCue();
     bindNav();
+    bindSmoothAnchors();
+
+    renderPreviewCards();
+    renderDashboard();
+    renderTimeline();
+    renderFilters();
+    bindFeedControls();
+    renderFeed();
+    renderStats();
+    renderFaq();
+    bindContactForm();
+
     if (window.lucide) lucide.createIcons();
 
     // Hero/scroll animations wait for the preloader to hand off so nothing
     // animates in while it's still hidden behind the splash overlay.
-    const startAnimations = () => Animations.init();
-    if (window.__truecostPreloaderDone) {
+    const startAnimations = () => {
+      Animations.init();
+      initHeroBlobs();
+    };
+    if (window.__vulmsPreloaderDone) {
       startAnimations();
     } else {
-      document.addEventListener("truecost:preloaded", startAnimations, { once: true });
+      document.addEventListener("vulms:preloaded", startAnimations, { once: true });
       setTimeout(() => {
-        if (!window.__truecostPreloaderDone) startAnimations();
+        if (!window.__vulmsPreloaderDone) startAnimations();
       }, 8000);
     }
   }

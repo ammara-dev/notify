@@ -68,12 +68,13 @@ const Animations = (() => {
 
   /**
    * Animates a numeric value inside `el` from its current displayed value to `to`,
-   * formatting with `decimals` decimal places along the way.
+   * formatting with `decimals` decimal places along the way. `suffix` (e.g. "%")
+   * is appended after every intermediate value, not just the final one.
    */
-  function animateNumber(el, to, decimals = 0, duration = 0.5) {
+  function animateNumber(el, to, decimals = 0, duration = 0.5, suffix = "") {
     if (!el) return;
     if (typeof gsap === "undefined") {
-      el.textContent = to.toFixed(decimals);
+      el.textContent = to.toFixed(decimals) + suffix;
       return;
     }
     const from = parseFloat(el.textContent.replace(/,/g, "")) || 0;
@@ -86,7 +87,7 @@ const Animations = (() => {
         el.textContent = proxy.value.toLocaleString("en-PK", {
           minimumFractionDigits: decimals,
           maximumFractionDigits: decimals,
-        });
+        }) + suffix;
       },
     });
   }
@@ -102,11 +103,30 @@ const Animations = (() => {
       .to(el, { opacity: 1, y: 0, duration: 0.25, ease: "power1.out" });
   }
 
+  /**
+   * Runs `fn` once, the first time `el` scrolls into view — the shared
+   * trigger behind dashboard counters and the statistics progress rings,
+   * so both start their animation only once it's actually visible.
+   */
+  function runOnScroll(el, fn, start = "top 85%") {
+    if (!el) return;
+    if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") {
+      fn();
+      return;
+    }
+    ScrollTrigger.create({
+      trigger: el,
+      start,
+      once: true,
+      onEnter: fn,
+    });
+  }
+
   function init() {
     initLenis();
     initHero();
     initScrollReveals();
   }
 
-  return { init, scrollTo, animateNumber, fadeSwap };
+  return { init, scrollTo, animateNumber, fadeSwap, runOnScroll };
 })();

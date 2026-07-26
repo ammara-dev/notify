@@ -88,9 +88,10 @@ button:focus-visible {
   transform: translateY(-50%) rotate(-45deg);
 }
 
-/* Sized and positioned by Tailwind's `absolute inset-0` on #hero (which is
-   `position:relative`), so the panel always exactly matches the Hero
-   section's own box, at every breakpoint, with no JS measurement needed. */
+/* Sized and positioned by Tailwind's `fixed inset-0` on the panel itself,
+   so it always covers the full viewport at every breakpoint, with no JS
+   measurement needed. Only reachable on mobile/tablet — the trigger button
+   is `md:hidden`, since desktop shows the inline header nav instead. */
 #site-nav {
   transform: translateY(-100%);
   transition: transform 350ms ease-in-out;

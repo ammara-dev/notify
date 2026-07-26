@@ -1,61 +1,59 @@
-# TrueCost
+# VU LMS Notifier
 
-A single-page, scroll-based tool that converts money into hours-of-work — a behavioral-economics nudge that reframes prices in the one currency that's never abstract: your time.
+A single dashboard for Virtual University of Pakistan students that centralizes LMS activity — assignments, quizzes, notices, fee deadlines, exam schedules, and results — instead of leaving it scattered across five different LMS pages.
 
-> "A tool that shows you what your money really costs — not in Rupees, but in hours of your life."
+> Built for the Code With Affaq Coding Challenge #1.
 
 ## What it does
 
-1. You enter your income once (monthly salary + hours/day + days/week, or a direct hourly rate).
-2. Type any price and instantly see how many minutes, hours, workdays, or months of work it costs.
-3. Explore preset everyday purchases (coffee, rent, a new phone) with the same lens.
-4. Add recurring subscriptions/bills and see their quiet yearly cost add up.
-5. Everything is saved to `localStorage` — nothing ever leaves your browser. No login, no backend, no tracking.
+1. **Dashboard overview** — six widgets (assignments, quizzes, notices, pending/completed tasks, results) with counters that animate in as you scroll.
+2. **Upcoming deadlines timeline** — every assignment, quiz, fee due date, and exam ahead, nearest first, color-coded by type.
+3. **Notifications feed** — a searchable, filterable, sortable log of recent LMS activity.
+4. **Statistics** — circular progress rings for assignment completion, pending submissions, quiz participation, and attendance.
+5. **FAQ** — an accordion answering the obvious "is this official / does it store my login" questions.
+6. **Contact form** — client-side validated, with a simulated success state.
+
+All data is static mock data (`js/data.js`) — there's no backend, no database, and no real VU login is ever requested.
 
 ## Tech stack
 
-- **HTML5** — structure
+- **HTML5** — semantic structure
 - **Tailwind CSS** (Play CDN, no build step) — styling
-- **GSAP + ScrollTrigger** — scroll reveals and animated counters
+- **GSAP + ScrollTrigger** — entrance animation, scroll-triggered reveals, counters, circular progress, accordion height animation
 - **Lenis** — smooth scroll
-- **Vanilla JavaScript** — all calculation and app logic, no framework
-- **localStorage** — persistence, entirely client-side
+- **Vanilla JavaScript (ES6)** — all rendering and interaction logic, no framework
 - **Fontshare** (Clash Display, General Sans) + **Lucide** icons
 
-No API keys, no server, no database.
+No API keys, no server, no database, no localStorage — every reload starts fresh from the mock data.
 
 ## File structure
 
 ```
-index.html              markup for all 7 sections
-css/style.css            plain-CSS overrides that sit outside Tailwind's utility scan
-js/calculator.js         pure math: hourly rate + price→time conversion (no DOM, no copy)
-js/copy.js               all behavioral text strings, kept separate from logic
-js/storage.js             localStorage get/set helpers
-js/animations.js          GSAP/ScrollTrigger reveals, Lenis init, number counter
-js/main.js                 wires calculator + copy + storage + animations to the DOM
+index.html              markup for every section
+css/style.css            plain-CSS overrides outside Tailwind's utility scan (nav morph, hover-fill mobile menu, scrollbar, Lenis baseline)
+js/data.js                all mock data + the activity-type → color/icon/label mapping
+js/preloader.js           splash screen: wordmark + progress bar, then a scale/fade handoff
+js/animations.js          GSAP/ScrollTrigger reveals, Lenis init, number counter, scroll-triggered trigger helper
+js/main.js                renders every section from data.js and wires up all interaction (nav, search/filter/sort, accordion, form validation)
 ```
 
-`copy.js` is intentionally isolated from `calculator.js` — tone can be edited without ever touching the math, and the math can be unit-tested without any strings attached.
+## Design system
+
+- **Color**: a warm dark base (`ink` / `paper` / `gold`) carried over as the brand identity, extended with four muted semantic accents — one per LMS activity type — so color-coding stays consistent everywhere it appears (badges, icons, timeline dots, progress rings):
+  - `gold` → assignments (also the primary accent/CTA color)
+  - `teal` → quizzes
+  - `sage` → notices
+  - `rust` → fee reminders (deliberately the "urgency" tone)
+  - `violet` → results / exams
+- **Spacing**: every section shares `.section-pad` (`px-6 md:px-12 py-20 md:py-28`); cards share `.card` / `.card-hover`; buttons share `.btn-primary` / `.btn-secondary` — defined once in `index.html`'s Tailwind config block rather than improvised per section.
+- **Nav**: a normal inline header nav on desktop; on mobile/tablet a hamburger opens a full-screen menu where each link is an equal-height row that fills with color top-to-bottom on hover/focus.
 
 ## Running it locally
 
-No build step is required. Either:
+No build step required. Either:
 
 - Open `index.html` directly in a browser, or
-- Serve the folder with any static server, e.g.:
-
-  ```
-  npx serve .
-  ```
-
-Both work identically since there's no bundler and no backend.
-
-## Design notes
-
-- **Tone**: every result line *describes*, never *instructs* — no "you shouldn't buy this," only "here's what this costs you." Copy is tiered by magnitude (trivial → light → moderate → heavy → recurring) so small purchases don't get moralized and large ones aren't glossed over.
-- **Persistence**: on return visits, a saved hourly rate is restored automatically and the converter unlocks immediately — no re-onboarding.
-- **Guardrail**: a visible "For reflection, not financial advice" disclaimer sits in the footer; no investment-return comparisons are made anywhere in the app.
+- Serve the folder with any static server, e.g. `npx serve .`
 
 ## Deploying
 

@@ -1,15 +1,14 @@
 /**
- * Splash preloader shown before the real site appears: "TrueCost" fills in,
+ * Splash preloader shown before the real site appears: "Notify" fills in,
  * letter by letter, with a rising liquid wave, then zooms/fades away to
  * reveal the page underneath. Vanilla JS + GSAP only — no framework.
  *
  * Ported from a React/GSAP component. Kept: per-letter wave-fill clipping
  * (the actual visual mechanic), the closing zoom/fade, and the zoom
  * converging on one specific letter's measured position (here, the
- * "C" of "TrueCost" — the letter that stands for "Cost") rather than a
- * generic centered scale.
+ * "N" of "Notify") rather than a generic centered scale.
  * Dropped: the other site's React Context "handoff to a smiley" step —
- * TrueCost's preloader has no such element to hand off to, so the overlay
+ * this preloader has no such element to hand off to, so the overlay
  * just fades away to reveal the page underneath once the zoom is under way.
  *
  * Measurement is a deliberate hybrid, tuned after two failed attempts:
@@ -22,20 +21,20 @@
  *    getExtentOfChar turned out to return the same generic box for every
  *    character in this font (font-level metrics, not glyph-specific ink),
  *    which is fine for a monospaced cap-height word but breaks badly for a
- *    word mixing tall caps ("T", "C") with short x-height letters ("r",
- *    "u", "e", "o", "s") — the short letters looked fully filled well
+ *    word mixing tall caps/ascenders ("N", "t", "f") with short x-height
+ *    letters ("o", "i", "y") — the short letters looked fully filled well
  *    before the tall ones ever finished.
  *  - Each letter still gets its own independent water level (required for
  *    all of them to look empty at 0% and full at 100% regardless of their
  *    own height), but they're no longer each wrapped in their own
- *    dynamically-created <clipPath> — 8 independent clip-paths proved
+ *    dynamically-created <clipPath> — independent clip-paths proved
  *    unreliable in this engine (some letters silently never got their fill
  *    applied). Instead there's one clip-path shaped to the whole word,
- *    applied once to a group containing all 8 independently-animated fills.
+ *    applied once to a group containing all the independently-animated fills.
  *  - Each letter's fill still runs through that same clip/rise mechanism,
  *    but no two letters ripple alike: period, amplitude, peak sharpness
  *    and loop speed all vary per letter (see WAVE_STYLES) so the word
- *    reads as eight small, distinct currents rather than one wave shape
+ *    reads as several small, distinct currents rather than one wave shape
  *    stamped under every glyph. A light SVG "goo" filter (blur + an
  *    alpha-contrast feColorMatrix, applied to the fill group before the
  *    clip) rounds the bezier peaks into something closer to a real liquid
@@ -50,19 +49,19 @@
  *    amplitude/sharpness), well before the counter actually hit 100.
  *
  * On completion (or on any failure — this must never leave the site stuck
- * behind an opaque overlay) it sets `window.__truecostPreloaderDone = true`
- * and dispatches `truecost:preloaded` on `document`, which main.js waits
+ * behind an opaque overlay) it sets `window.__vulmsPreloaderDone = true`
+ * and dispatches `vulms:preloaded` on `document`, which main.js waits
  * for before starting the hero/scroll animations.
  */
 (function () {
   "use strict";
 
-  if (window.__truecostPreloaderRan) return;
-  window.__truecostPreloaderRan = true;
+  if (window.__vulmsPreloaderRan) return;
+  window.__vulmsPreloaderRan = true;
 
   const overlay = document.getElementById("preloader");
   if (!overlay) {
-    window.__truecostPreloaderDone = true;
+    window.__vulmsPreloaderDone = true;
     return;
   }
 
@@ -79,8 +78,8 @@
   const DEPTH = 900;
   const FONT_SIZE = 120;
   const TEXT_Y = 170;
-  const WORD = "TrueCost";
-  const ZOOM_LETTER_INDEX = WORD.indexOf("C"); // "C" (for Cost) — the letter the closing zoom converges on
+  const WORD = "Notify";
+  const ZOOM_LETTER_INDEX = WORD.indexOf("N"); // "N" (for Notify) — the letter the closing zoom converges on
   const VIEWBOX_PAD = 24;
   // A few units of guaranteed overlap at the very top so v=100% always
   // reads as completely full even after the goo filter's blur softens
@@ -92,7 +91,7 @@
   // One "style" per letter — period, amplitude, peak sharpness (how much
   // taller than a plain sine the crest/trough is) and loop duration — so
   // every glyph's fill ripples with its own distinct character instead of
-  // all eight sharing one wave shape at different phases. Cycles by index
+  // all of them sharing one wave shape at different phases. Cycles by index
   // (via modulo below) so a longer or shorter WORD still gets full variety.
   // Kept gentle (sharpness close to 1, moderate amplitude) plus the goo
   // filter below so the variety reads as a smooth liquid surface rather
@@ -132,10 +131,10 @@
   }
 
   function finish(prevOverflow) {
-    window.__truecostPreloaderDone = true;
+    window.__vulmsPreloaderDone = true;
     document.body.style.overflow = prevOverflow;
     overlay.remove();
-    document.dispatchEvent(new CustomEvent("truecost:preloaded"));
+    document.dispatchEvent(new CustomEvent("vulms:preloaded"));
   }
 
   async function run() {
@@ -349,7 +348,7 @@
         return;
       }
 
-      // Zoom converges on the "C" glyph — computed directly from its own
+      // Zoom converges on the "N" glyph — computed directly from its own
       // measured position/size, so the closing zoom reads as pulling away
       // from a specific point in the word rather than a generic centered
       // scale. Falls back to a centered zoom if anything about the
