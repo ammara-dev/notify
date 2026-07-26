@@ -122,10 +122,217 @@ const Animations = (() => {
     });
   }
 
+  // ---------- Impact transition (hero -> preview) ----------
+
+  // How far through the pinned scroll range (0-100, matching the timeline's
+  // own duration units below) the two halves finish converging and the
+  // collision fires. The remaining range after it is just the settled,
+  // fully-readable title sitting still before the section unpins — a
+  // deliberate beat so the impact doesn't happen right as the next section
+  // shoves it off-screen.
+  const IMPACT_PROGRESS = 68;
+
+  /**
+   * "WHAT" / "YOU'LL SEE" enter from opposite edges of the viewport and
+   * converge as the user scrolls — position is driven entirely by scroll
+   * (scrub), not time, so scrolling back apart is just as valid as scrolling
+   * together. The convergence tween's own duration units (0-100) double as
+   * a percentage of the pinned scroll range; IMPACT_PROGRESS marks the exact
+   * point the halves meet, which a *separate*, non-scrubbed ScrollTrigger
+   * uses to fire the collision burst — scrubbing the burst itself would
+   * turn a flash into a slow fade you could drag back and forth with the
+   * scrollbar, which reads as broken rather than cinematic.
+   */
+  function initImpactSection() {
+    if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") return;
+    gsap.registerPlugin(ScrollTrigger);
+
+    const section = document.getElementById("impact");
+    const left = document.getElementById("impact-left");
+    const right = document.getElementById("impact-right");
+    const ring = document.getElementById("impact-ring");
+    if (!section || !left || !right) return;
+
+    // Measured, not a guessed vw percentage — a fixed vw offset either
+    // wastes scroll range on excess margin or (as first tried, at 46vw)
+    // isn't quite enough to clear the viewport for wider text/narrower
+    // screens. Measuring each half's actual resting position and computing
+    // exactly how far it needs to travel to clear its own edge guarantees
+    // "begins outside the viewport" regardless of text width or screen size.
+    const OFF_SCREEN_MARGIN = 60; // extra px of clearance past the edge
+    const leftRest = left.getBoundingClientRect();
+    const rightRest = right.getBoundingClientRect();
+    const xLeftStart = -(leftRest.right + OFF_SCREEN_MARGIN);
+    const xRightStart = window.innerWidth - rightRest.left + OFF_SCREEN_MARGIN;
+
+    gsap.set(left, { x: xLeftStart, opacity: 0 });
+    gsap.set(right, { x: xRightStart, opacity: 0 });
+    // Idle state for the shockwave ring — invisible until fireImpactBurst()
+    // animates it. Without this it'd sit at its bare-HTML resting size
+    // (scale 1, opacity 1: fully visible) as a small static gold circle
+    // the whole time, not just at the moment of collision.
+    if (ring) gsap.set(ring, { opacity: 0, scale: 0.4 });
+
+    gsap.timeline({
+      scrollTrigger: {
+        id: "impact-main",
+        trigger: section,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: 0.6,
+      },
+    })
+      // power1.in: starts gently and gathers speed into the collision — a
+      // sense of momentum without the much steeper power2/3 curves, which
+      // (combined with the -46vw/46vw starting offset) left the halves
+      // fully off-screen for nearly half the scroll range before anything
+      // was visible at all.
+      .to(left, { x: 0, duration: IMPACT_PROGRESS, ease: "power1.in" }, 0)
+      .to(right, { x: 0, duration: IMPACT_PROGRESS, ease: "power1.in" }, 0)
+      .to([left, right], { opacity: 1, duration: IMPACT_PROGRESS * 0.25, ease: "power1.out" }, 0)
+      // Padding tween so the timeline's total length is 100 units even
+      // though the visible motion finishes at IMPACT_PROGRESS — the extra
+      // (100 - IMPACT_PROGRESS) units are what hold the settled title still
+      // for the rest of the pin.
+      .to({}, { duration: 100 - IMPACT_PROGRESS });
+
+    // Fires once per forward crossing of the exact collision point (and
+    // again if the user scrolls back above it and returns) — computed from
+    // impact-main's own resolved start/end so it always lines up with
+    // IMPACT_PROGRESS, including after a resize-triggered ScrollTrigger.refresh().
+    ScrollTrigger.create({
+      trigger: section,
+      start: () => {
+        const main = ScrollTrigger.getById("impact-main");
+        return main.start + (IMPACT_PROGRESS / 100) * (main.end - main.start);
+      },
+      onEnter: fireImpactBurst,
+    });
+  }
+
+  function fireImpactBurst() {
+    const flash = document.getElementById("impact-flash");
+    const ring = document.getElementById("impact-ring");
+    const stage = document.getElementById("impact-stage");
+
+    gsap.killTweensOf([flash, ring, stage]);
+
+    if (flash) {
+      gsap.timeline()
+        .set(flash, { opacity: 0 })
+        .to(flash, { opacity: 0.85, duration: 0.06, ease: "power1.in" })
+        .to(flash, { opacity: 0, duration: 0.35, ease: "power2.out" });
+    }
+
+    if (ring) {
+      gsap.fromTo(
+        ring,
+        { scale: 0.4, opacity: 0.9 },
+        { scale: 16, opacity: 0, duration: 0.9, ease: "power2.out" }
+      );
+    }
+
+    // Screen shake: a handful of small, quickly-decaying random offsets on
+    // the pinned stage itself (not the page/body), so the nav above it and
+    // the scrollbar stay put — only the impact zone rattles.
+    if (stage) {
+      const shake = gsap.timeline();
+      const kicks = [
+        [-14, 6], [12, -9], [-10, 7], [7, -5], [-4, 3], [2, -1],
+      ];
+      kicks.forEach(([x, y]) => shake.to(stage, { x, y, duration: 0.045, ease: "power1.out" }));
+      shake.to(stage, { x: 0, y: 0, duration: 0.08, ease: "power1.out" });
+    }
+
+    spawnDebris();
+  }
+
+  /**
+   * Canvas-drawn debris burst — small rotating rectangles (brick/concrete
+   * fragments, not sparkles) flung outward from center with gravity and
+   * air drag, fading as they go. Canvas instead of DOM nodes so 50+
+   * particles cost one clear+redraw per frame rather than 50 separately
+   * animated elements; the rAF loop stops itself once every particle's
+   * life reaches 0, so nothing keeps running after the burst finishes.
+   */
+  function spawnDebris() {
+    const canvas = document.getElementById("impact-canvas");
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext("2d");
+
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    // Muted concrete/ink tones with the odd gold spark — reads as debris,
+    // not confetti.
+    const colors = ["#9a958c", "#4a4038", "#201f1c", "#d9a94e"];
+    const weights = [0.35, 0.3, 0.25, 0.1]; // gold sparks are rare accents
+    const pickColor = () => {
+      const r = Math.random();
+      let sum = 0;
+      for (let i = 0; i < colors.length; i++) {
+        sum += weights[i];
+        if (r <= sum) return colors[i];
+      }
+      return colors[0];
+    };
+
+    const particles = Array.from({ length: 48 }, () => {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 3 + Math.random() * 7;
+      return {
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 2.5, // slight upward bias, like real debris
+        size: 2 + Math.random() * 4,
+        rot: Math.random() * Math.PI,
+        vrot: (Math.random() - 0.5) * 0.35,
+        color: pickColor(),
+        life: 1,
+      };
+    });
+
+    function tick() {
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      let alive = false;
+      particles.forEach((p) => {
+        if (p.life <= 0) return;
+        alive = true;
+        p.vy += 0.28; // gravity
+        p.vx *= 0.97; // air drag
+        p.vy *= 0.98;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        p.life -= 0.02;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.max(p.life, 0);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+        ctx.restore();
+      });
+      if (alive) {
+        requestAnimationFrame(tick);
+      } else {
+        ctx.clearRect(0, 0, rect.width, rect.height);
+      }
+    }
+    tick();
+  }
+
   function init() {
     initLenis();
     initHero();
     initScrollReveals();
+    initImpactSection();
   }
 
   return { init, scrollTo, animateNumber, fadeSwap, runOnScroll };

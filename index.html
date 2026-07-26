@@ -142,11 +142,49 @@
     </a>
   </section>
 
+  <!-- IMPACT TRANSITION: "WHAT" and "YOU'LL SEE" enter from opposite edges
+       of the viewport and converge as the user scrolls, colliding into the
+       full title with a flash/debris/shake burst — see js/animations.js
+       (initImpactSection) for the scroll-scrubbed timeline and the
+       collision effects, and css/style.css for the layer styling. The
+       section is tall (220vh) with a `sticky` inner stage so the title
+       stays pinned to the viewport for the whole scroll-driven sequence;
+       ScrollTrigger's `scrub` ties the convergence directly to scroll
+       position rather than time, and unpins naturally once the section's
+       height is exhausted, handing off into the Preview section below. -->
+  <section id="impact" class="relative bg-ink h-[220vh]">
+    <div id="impact-stage" class="sticky top-0 h-screen w-full overflow-hidden flex items-center justify-center">
+      <div class="impact-grid absolute inset-0" aria-hidden="true"></div>
+
+      <!-- Shockwave ring: expands from the collision point at impact.
+           Centered via top/left + negative margin (not a translate
+           transform) since main.js animates this element's `scale` —
+           mixing Tailwind's transform-based centering with GSAP's own
+           transform writes would have one silently clobber the other. -->
+      <div id="impact-ring" class="absolute top-1/2 left-1/2 -mt-5 -ml-5 w-10 h-10 rounded-full border-2 border-gold" aria-hidden="true"></div>
+
+      <h2 class="relative z-10 font-display font-semibold uppercase text-4xl sm:text-6xl md:text-7xl lg:text-8xl tracking-tight text-paper flex flex-nowrap items-center justify-center gap-x-4 md:gap-x-6 whitespace-nowrap">
+        <span id="impact-left" class="inline-block">What</span>
+        <span id="impact-right" class="inline-block">You'll See</span>
+      </h2>
+
+      <!-- Debris burst: tiny brick/concrete-colored fragments drawn on
+           canvas rather than as DOM nodes, so a 50+ particle burst costs
+           one clear+redraw per frame instead of 50 individually-animated
+           elements. Sits above the title so fragments read as flying past
+           the camera, in front of the letters. -->
+      <canvas id="impact-canvas" class="absolute inset-0 w-full h-full z-20 pointer-events-none" aria-hidden="true"></canvas>
+
+      <!-- Flash: a single brief full-stage whiteout at the exact moment of
+           collision. Topmost layer, transparent/inert until triggered. -->
+      <div id="impact-flash" class="absolute inset-0 z-30 bg-paper opacity-0 pointer-events-none" aria-hidden="true"></div>
+    </div>
+  </section>
+
   <!-- NOTIFICATION PREVIEW CARDS -->
   <section id="preview" class="reveal-section section-pad border-t border-ink-700">
     <div class="max-w-6xl mx-auto">
-      <span class="reveal text-gold text-sm uppercase tracking-widest">What you'll see</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Five kinds of updates. One feed.</h2>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mb-4">Five kinds of updates. One feed.</h2>
       <p class="reveal text-paper-muted mb-12 max-w-xl">Every notification on your LMS falls into one of these — color-coded so you can tell what matters at a glance.</p>
       <div id="preview-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </div>
