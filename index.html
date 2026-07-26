@@ -142,20 +142,25 @@
     </a>
   </section>
 
-  <!-- IMPACT TRANSITION: "WHAT" and "YOU'LL SEE" enter from opposite edges
-       of the viewport and converge as the user scrolls, colliding into the
-       full title with a flash/debris/shake burst — see js/animations.js
-       (initImpactSection) for the scroll-scrubbed timeline and the
-       collision effects, and css/style.css for the layer styling. The
-       section is tall (320vh) with a `sticky` inner stage so the title
-       stays pinned to the viewport for the whole scroll-driven sequence;
-       ScrollTrigger's `scrub` ties the convergence directly to scroll
-       position rather than time, and unpins naturally once the section's
-       height is exhausted, handing off into the Preview section below.
-       Plain bg-ink, no grid pattern — the grid-line texture is exclusive
-       to the Hero section; every section after it uses its own plain
-       background rather than inheriting Hero's look. -->
-  <section id="impact" class="relative bg-ink h-[320vh]">
+  <!-- IMPACT TRANSITION: a four-phase scroll-driven sequence — see
+       js/animations.js (initImpactSection) for the full timeline and
+       css/style.css for the layer styling.
+         1. Approach + collision: "WHAT" / "YOU'LL SEE" converge from off-
+            screen and collide (flash/shake/debris/shockwave).
+         2. Hold: the assembled heading sits still and readable.
+         3. Crack: js/animations.js clones #impact-heading into ~32
+            irregular clip-path shards (#impact-shatter, built at runtime,
+            not in this markup) that begin separating.
+         4. Fall: the shards tumble in 3D and drop out through the bottom
+            of the pinned stage under overflow-hidden — they disappear by
+            physically leaving the viewport, not by fading opacity.
+       The section is tall (500vh) with a `sticky` inner stage so all four
+       phases stay pinned to the viewport for the whole sequence; `scrub`
+       ties every phase directly to scroll position, and the section
+       unpins naturally once its height is exhausted, handing off into the
+       Preview section below. Plain bg-ink, no grid pattern — the grid-line
+       texture is exclusive to the Hero section. -->
+  <section id="impact" class="relative bg-ink h-[500vh]">
     <div id="impact-stage" class="sticky top-0 h-screen w-full overflow-hidden flex items-center justify-center">
       <!-- Shockwave ring: expands from the collision point at impact.
            Centered via top/left + negative margin (not a translate
@@ -164,7 +169,7 @@
            transform writes would have one silently clobber the other. -->
       <div id="impact-ring" class="absolute top-1/2 left-1/2 -mt-5 -ml-5 w-10 h-10 rounded-full border-2 border-gold" aria-hidden="true"></div>
 
-      <h2 class="relative z-10 font-display font-semibold uppercase text-4xl sm:text-6xl md:text-7xl lg:text-8xl tracking-tight text-paper flex flex-nowrap items-center justify-center gap-x-4 md:gap-x-6 whitespace-nowrap">
+      <h2 id="impact-heading" class="relative z-10 font-display font-semibold uppercase text-4xl sm:text-6xl md:text-7xl lg:text-8xl tracking-tight text-paper flex flex-nowrap items-center justify-center gap-x-4 md:gap-x-6 whitespace-nowrap">
         <span id="impact-left" class="inline-block">What</span>
         <span id="impact-right" class="inline-block">You'll See</span>
       </h2>
