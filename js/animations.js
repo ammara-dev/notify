@@ -838,22 +838,39 @@ const Animations = (() => {
     return d;
   }
 
-  // Wide, uneven per-point radius multipliers (as low as 0.62x, as high as
-  // 1.32x, no simple alternating pattern) so the smoothed result reads as
-  // a genuine imperfect hand sketch rather than a wobbly-but-still-round
-  // ellipse — scaled to whatever box (w, h) the caller measured, so the
-  // ring's proportions always match the word's actual current shape.
+  // An open spiral of ~1.35 turns around the word — not a closed loop —
+  // so it reads the way a hand actually circles something for emphasis:
+  // one pass, then a second partial pass slightly inside the first,
+  // ending with a short open tail rather than snapping shut on itself.
+  // Jitter is mild (a couple of low-amplitude overlapping sine waves,
+  // under 6% of the radius) so the shape still reads as "basically a
+  // circle" — the earlier version's much wider per-point swings (down to
+  // 0.62x/up to 1.32x the radius) were what made it look like a jagged
+  // blob instead of a hand-drawn ellipse. Scaled to whatever box (w, h)
+  // the caller measured, so the ring's proportions always match the
+  // word's actual current shape.
   function buildHighlightPath(w, h) {
     const cx = w / 2;
     const cy = h / 2;
     const rx = w / 2;
     const ry = h / 2;
-    const wobble = [0.85, 1.12, 0.68, 1.28, 0.92, 0.75, 1.2, 0.88, 1.32, 0.7, 1.05, 0.8, 1.15, 0.62];
-    const points = wobble.map((f, i) => {
-      const a = (i / wobble.length) * Math.PI * 2;
-      return { x: cx + Math.cos(a) * rx * f, y: cy + Math.sin(a) * ry * f };
-    });
-    return catmullRomToBezierPath(points, true);
+    const TURNS = 1.35;
+    const POINTS_PER_TURN = 16;
+    const totalPoints = Math.round(TURNS * POINTS_PER_TURN);
+
+    const points = [];
+    for (let i = 0; i <= totalPoints; i++) {
+      const turns = i / POINTS_PER_TURN;
+      const angle = turns * Math.PI * 2;
+      const jitter = 1 + Math.sin(angle * 3 + 1.3) * 0.035 + Math.sin(angle * 5.2) * 0.02;
+      // Radius eases down slightly across the pass — the second loop
+      // sits a touch inside the first, like a hand not retracing its own
+      // line exactly, rather than one path perfectly overlapping itself.
+      const spiralShrink = 1 - turns * 0.045;
+      const r = jitter * spiralShrink;
+      points.push({ x: cx + Math.cos(angle) * rx * r, y: cy + Math.sin(angle) * ry * r });
+    }
+    return catmullRomToBezierPath(points, false);
   }
 
   function initHeadingHighlight() {
