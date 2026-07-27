@@ -240,7 +240,7 @@
          section itself (unlike #dashboard-waves below) — its whole point
          is to paint outside the section's own box, over the tail end of
          #preview above it; only its own box clips its horizontal drift. -->
-    <div id="dashboard-wave-cap" class="absolute inset-x-0 -top-[84px] md:-top-[120px] lg:-top-36 h-28 md:h-40 lg:h-48 overflow-hidden pointer-events-none z-[6]" aria-hidden="true">
+    <div id="dashboard-wave-cap" class="absolute inset-x-0 -top-14 md:-top-20 lg:-top-24 h-28 md:h-40 lg:h-48 overflow-hidden pointer-events-none z-[6]" aria-hidden="true">
       <svg class="absolute inset-0 w-full h-full" viewBox="0 0 1440 200" preserveAspectRatio="none">
         <g id="wave-cap-group"></g>
       </svg>
@@ -278,7 +278,17 @@
 
     <div class="max-w-6xl mx-auto relative z-10">
       <span class="reveal text-ink/70 text-sm uppercase tracking-widest">Overview</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4 text-ink">Your semester, at a glance.</h2>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4 text-ink">Your
+        <!-- Hand-drawn highlight ring — see js/animations.js
+             (initHeadingHighlight) for the generated wobbly-loop path and
+             the continuous breathing wobble. The svg's box is sized purely
+             via the negative-inset utility classes below (no runtime
+             measurement of the word), so it scales with the heading at
+             every breakpoint automatically. -z-10 keeps it behind the
+             word's own glyphs; z-0 on the span gives that negative
+             z-index a stacking context scoped to just this span instead of
+             competing with unrelated page elements. -->
+        <span id="dash-highlight-word" class="relative z-0 inline-block">semester<svg class="absolute -inset-x-4 -inset-y-3 -z-10 pointer-events-none" viewBox="0 0 220 70" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g id="dash-highlight-group"></g></svg></span>, at a glance.</h2>
       <p class="reveal text-ink/70 mb-12 max-w-xl">Six numbers that summarize where things stand right now, across every course.</p>
       <div id="dashboard-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </div>

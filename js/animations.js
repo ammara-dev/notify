@@ -800,41 +800,61 @@ const Animations = (() => {
     });
   }
 
+  // ---------- Shared: smooth spline through a set of points ----------
+  //
+  // Catmull-Rom-to-Bezier conversion — the standard way to draw a curve
+  // that passes through every given point with continuous tangents at each
+  // one (no cusps), unlike a chain of independent "up-then-back-down"
+  // bezier arcs sharing a flat baseline, which reads as a row of scallops
+  // meeting at sharp points rather than one flowing line. Used both by the
+  // dashboard wave-cap (open strip) and the heading highlight (closed
+  // loop) below.
+  function catmullRomToBezierPath(points, closed) {
+    const n = points.length;
+    const at = (i) => (closed ? points[((i % n) + n) % n] : points[Math.max(0, Math.min(n - 1, i))]);
+    let d = `M ${points[0].x},${points[0].y} `;
+    const segments = closed ? n : n - 1;
+    for (let i = 0; i < segments; i++) {
+      const p0 = at(i - 1);
+      const p1 = at(i);
+      const p2 = at(i + 1);
+      const p3 = at(i + 2);
+      const cp1x = p1.x + (p2.x - p0.x) / 6;
+      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp2x = p2.x - (p3.x - p1.x) / 6;
+      const cp2y = p2.y - (p3.y - p1.y) / 6;
+      d += `C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y} `;
+    }
+    if (closed) d += "Z";
+    return d;
+  }
+
   // ---------- Dashboard wave-cap: organic top-edge transition ----------
   //
   // Replaces the straight border that used to sit between #preview (black)
-  // and #dashboard (gold) with an irregular mountain-range silhouette,
-  // built the same way preloader.js builds its letter-fill waves: one
-  // repeating unit assembled from segments of varying width/height (so the
-  // shape reads as natural/uneven rather than a uniform sine), drawn
-  // several cycles wide, then drifted forever by shifting exactly one full
-  // cycle-width at a time — since every segment starts and ends at the
-  // same baseline, the loop point is invisible no matter how many cycles
-  // have already scrolled past.
-  const CAP_PEAKS = [
-    { w: 210, h: 34 },
-    { w: 260, h: 60 },
-    { w: 190, h: 20 },
-    { w: 230, h: 46 },
-    { w: 220, h: 68 },
-    { w: 200, h: 28 },
-  ];
-  const CAP_CYCLE_WIDTH = CAP_PEAKS.reduce((sum, p) => sum + p.w, 0);
-  const CAP_BASE_Y = 150;
+  // and #dashboard (gold) with a continuous, organically-varying wave line
+  // (via catmullRomToBezierPath above) rather than a straight edge — one
+  // repeating cycle of points at varying heights above/below a shared
+  // baseline, drawn several cycles wide, then drifted forever by shifting
+  // exactly one full cycle-width at a time. Every point at index i has the
+  // same y as the point at i + CAP_POINT_DY.length, and the spline only
+  // ever looks at each point's immediate neighbors, so the curve truly
+  // repeats every cycle-width and the shift never shows a seam.
+  const CAP_POINT_DY = [0, -38, 12, -62, -22, -48, 6, -70, -16, -34];
+  const CAP_SEGMENT_W = 200;
+  const CAP_CYCLE_WIDTH = CAP_POINT_DY.length * CAP_SEGMENT_W;
+  const CAP_BASE_Y = 100;
   const CAP_VIEW_H = 200;
   const CAP_CYCLES_DRAWN = 3; // drawn wider than the viewBox so a full cycle-width shift never exposes an edge
 
   function buildCapPath() {
-    let x = 0;
-    let d = `M0,${CAP_BASE_Y} `;
-    for (let i = 0; i < CAP_PEAKS.length * CAP_CYCLES_DRAWN; i++) {
-      const { w, h } = CAP_PEAKS[i % CAP_PEAKS.length];
-      const peakY = CAP_BASE_Y - h;
-      d += `C ${x + w * 0.25},${peakY} ${x + w * 0.75},${peakY} ${x + w},${CAP_BASE_Y} `;
-      x += w;
+    const totalPoints = CAP_POINT_DY.length * CAP_CYCLES_DRAWN + 1;
+    const points = [];
+    for (let i = 0; i < totalPoints; i++) {
+      points.push({ x: i * CAP_SEGMENT_W, y: CAP_BASE_Y + CAP_POINT_DY[i % CAP_POINT_DY.length] });
     }
-    d += `L ${x},${CAP_VIEW_H} L 0,${CAP_VIEW_H} Z`;
-    return d;
+    const lastX = (totalPoints - 1) * CAP_SEGMENT_W;
+    return catmullRomToBezierPath(points, false) + `L ${lastX},${CAP_VIEW_H} L 0,${CAP_VIEW_H} Z`;
   }
 
   function initDashboardWaveCap() {
@@ -857,14 +877,15 @@ const Animations = (() => {
     // section is fully on screen. Scroll-driven only across that range —
     // once scroll passes the trigger's `end`, GSAP simply stops updating
     // the tween, so the cap stays parked at y:0 for the rest of the
-    // section's scroll life instead of continuing to move. 160 comfortably
+    // section's scroll life instead of continuing to move. 130 comfortably
     // exceeds the cap's own overlap-into-the-black-section distance at
-    // every breakpoint (the -top-* offsets in index.html, up to -144px at
-    // lg), so at rest (pre-scroll) the whole silhouette sits fully sunk
-    // below the section's top edge with no jagged line showing yet.
+    // every breakpoint (the -top-* offsets in index.html, up to -96px at
+    // lg — the baseline sits at 50% of the cap's own height), so at rest
+    // (pre-scroll) the whole line sits fully sunk below the section's top
+    // edge with nothing showing yet.
     gsap.fromTo(
       cap,
-      { y: 160 },
+      { y: 130 },
       {
         y: 0,
         ease: "none",
@@ -886,8 +907,74 @@ const Animations = (() => {
     // preference).
     runOnScroll(
       cap,
-      () => gsap.to(group, { x: "-=" + CAP_CYCLE_WIDTH, duration: 48, ease: "none", repeat: -1 }),
+      () => gsap.to(group, { x: "-=" + CAP_CYCLE_WIDTH, duration: 72, ease: "none", repeat: -1 }),
       "top bottom"
+    );
+  }
+
+  // ---------- Dashboard heading: hand-drawn highlight on "semester" ----------
+  //
+  // A closed, irregular-radius loop around #dash-highlight-word, built the
+  // same way as the wave-cap above (catmullRomToBezierPath, just closed
+  // into a ring instead of an open strip) so the outline reads as sketched
+  // rather than a perfect ellipse. The SVG box is sized purely via the
+  // negative-inset CSS classes on it in index.html (no runtime measurement
+  // of the word needed) — preserveAspectRatio="xMidYMid meet" keeps the
+  // ring's own proportions intact regardless of exactly how wide "semester"
+  // renders at a given breakpoint, at the cost of not hugging the word
+  // pixel-tight, which reads as fine for a loose hand-drawn highlight (the
+  // reference this was modeled on doesn't hug its word tightly either).
+  function buildHighlightPath() {
+    const cx = 110;
+    const cy = 35;
+    const rx = 100;
+    const ry = 28;
+    // Per-point radius multiplier — irregular on purpose, so the ring reads
+    // as one hand-drawn pass rather than a machine-perfect ellipse.
+    const wobble = [1, 0.9, 1.08, 0.94, 1.05, 0.88, 1.1, 0.92, 1.04, 0.96, 1.07, 0.9];
+    const points = wobble.map((f, i) => {
+      const a = (i / wobble.length) * Math.PI * 2;
+      return { x: cx + Math.cos(a) * rx * f, y: cy + Math.sin(a) * ry * f };
+    });
+    return catmullRomToBezierPath(points, true);
+  }
+
+  function initHeadingHighlight() {
+    if (typeof gsap === "undefined") return;
+
+    const word = document.getElementById("dash-highlight-word");
+    const group = document.getElementById("dash-highlight-group");
+    if (!word || !group) return;
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const path = document.createElementNS(svgNS, "path");
+    path.setAttribute("d", buildHighlightPath());
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#0B0B0A");
+    path.setAttribute("stroke-width", "3");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    group.appendChild(path);
+
+    // Gentle continuous breathing — a small symmetric scale/rotate wobble
+    // around the ring's own center, not a scroll-driven effect like the
+    // wave-cap above, since a heading highlight should just feel quietly
+    // alive once on screen rather than tied to scroll position. Started
+    // only once the heading is actually near the viewport (runOnScroll),
+    // same discipline as the rest of this file.
+    gsap.set(group, { transformOrigin: "50% 50%", rotation: -1.2, scale: 0.98 });
+    runOnScroll(
+      word,
+      () =>
+        gsap.to(group, {
+          rotation: 1.2,
+          scale: 1.02,
+          duration: 4.2,
+          ease: "sine.inOut",
+          yoyo: true,
+          repeat: -1,
+        }),
+      "top 90%"
     );
   }
 
@@ -899,6 +986,7 @@ const Animations = (() => {
     initStackCards();
     initDashboardWaves();
     initDashboardWaveCap();
+    initHeadingHighlight();
   }
 
   return { init, scrollTo, animateNumber, fadeSwap, runOnScroll };
