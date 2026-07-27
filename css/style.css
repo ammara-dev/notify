@@ -12,11 +12,11 @@ body {
   overflow-x: hidden;
 }
 
-/* Dashboard stat cards' arc/fan (js/animations.js initDashboardFan) rotates
-   and repositions these every hover, at lg: and up — hinting the browser
+/* Dashboard stat deck (js/animations.js initDashboardStack) rotates,
+   scales, and re-stacks these on every shuffle — hinting the browser
    ahead of time keeps that compositor-only, instead of it discovering
-   "this element animates its transform" only on the first hover. */
-#dashboard-grid .fan-card {
+   "this element animates its transform" only on the first shuffle. */
+#dashboard-stack .stat-card {
   will-change: transform;
 }
 

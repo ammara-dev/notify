@@ -33,7 +33,7 @@
       siteLogo: $("#site-logo"),
 
       stackCards: $("#stack-cards"),
-      dashboardGrid: $("#dashboard-grid"),
+      dashboardStack: $("#dashboard-stack"),
       timelineList: $("#timeline-list"),
 
       notifSearch: $("#notif-search"),
@@ -333,29 +333,26 @@
 
   // ---------- Dashboard overview ----------
 
+  // Every card sits absolute/inset-0 (all six stacked at the exact same
+  // spot) — js/animations.js (initDashboardStack) owns which one reads as
+  // "on top and straightened" vs. "tilted and receded" and all the
+  // shuffle motion; this just builds the static per-card markup it
+  // animates. data-rest-angle is each card's own tilt while it's *not*
+  // the active one — varied per card (not all identical) so the receded
+  // stack reads as a natural pile rather than one shape repeated.
+  const STAT_REST_ANGLES = [-6, 8, -4, 10, -7, 5];
+
   function renderDashboard() {
-    // fan-card + the lg:absolute/lg:w-* pair opt each card into
-    // js/animations.js (initDashboardFan)'s arc layout at lg: and up;
-    // below that they're untouched grid items and card-hover's plain
-    // CSS lift-on-hover is all that applies (initDashboardFan never wires
-    // up its own hover handling below that breakpoint). card-hover stays
-    // harmless once the fan is active too — GSAP's inline transform always
-    // wins over a class-based :hover rule regardless of which fires first.
-    els.dashboardGrid.innerHTML = Data.DASHBOARD_STATS.map((s) => `
-      <div class="fan-card reveal card card-hover p-6 lg:absolute lg:left-1/2 lg:top-0 lg:w-[190px]">
-        <span class="w-10 h-10 rounded-xl bg-${s.color}/10 border border-${s.color}/30 flex items-center justify-center mb-4">
-          <i data-lucide="${s.icon}" class="w-4 h-4 text-${s.color}-400"></i>
+    els.dashboardStack.innerHTML = Data.DASHBOARD_STATS.map((s, i) => `
+      <div class="stat-card card absolute inset-0 p-8 flex flex-col items-center justify-center text-center" data-rest-angle="${STAT_REST_ANGLES[i % STAT_REST_ANGLES.length]}">
+        <span class="stat-card-fade w-14 h-14 rounded-2xl bg-${s.color}/10 border border-${s.color}/30 flex items-center justify-center mb-5">
+          <i data-lucide="${s.icon}" class="w-6 h-6 text-${s.color}-400"></i>
         </span>
-        <p class="counter-value font-display font-semibold text-3xl md:text-4xl text-paper" data-target="${s.value}">0</p>
-        <p class="text-paper-muted text-sm mt-1">${s.label}</p>
+        <p class="stat-card-fade counter-value font-display font-semibold text-5xl md:text-6xl text-paper mb-2" data-target="${s.value}">0</p>
+        <p class="stat-card-fade text-paper-muted text-base">${s.label}</p>
       </div>
     `).join("");
     if (window.lucide) lucide.createIcons();
-
-    els.dashboardGrid.querySelectorAll(".counter-value").forEach((el) => {
-      const target = parseFloat(el.dataset.target);
-      Animations.runOnScroll(el, () => Animations.animateNumber(el, target, 0, 1.2));
-    });
   }
 
   // ---------- Deadlines timeline ----------

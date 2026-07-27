@@ -800,97 +800,100 @@ const Animations = (() => {
     });
   }
 
-  // ---------- Dashboard stat cards: hover-responsive arc/fan ----------
+  // ---------- Dashboard stat cards: shuffle/stack deck ----------
   //
-  // Studied (not copied) from a CSS offset-path demo that arranges cards
-  // along a circle and, on hover, nudges the hovered one forward while its
-  // neighbors shift further along the arc (shift shrinking with distance)
-  // to make room — preserving the curve instead of just shoving cards
-  // aside in a straight line. Recreated with plain transforms instead of
-  // offset-path/sibling-index() (neither reliably supported outside one
-  // browser): every card's transform-origin is pushed straight down by
-  // FAN_RADIUS, then each is rotated by its own resting angle. Rotating
-  // around that shared distant point is what fans out cards that all
-  // start at the identical base position — the same reason a real hand of
-  // cards fans out from one pivot at the bottom.
+  // Studied (not copied) from a radio-input CSS deck: one card "checked"
+  // at a time reads as the top of the stack — its own tilt straightens out
+  // and its content reveals — while every other card keeps its own resting
+  // tilt and recedes behind it, z-index cascading down the further a card
+  // sits from the active one in sequence. Recreated with a plain `current`
+  // index and GSAP instead of :checked/:has() chains (the reference's own
+  // "buggy going backwards" caveat is exactly the kind of edge case a real
+  // index variable sidesteps): every card is absolute/inset-0 (all six
+  // stacked at the identical spot, see the .stat-card markup in
+  // js/main.js's renderDashboard), each carrying its own data-rest-angle
+  // for what it looks like while *not* active.
   //
-  // The reference caps its shift falloff at 3 neighbors each side because
-  // it has 7 cards; with only 6 here, capping at 3 left the 2 farthest
-  // cards on the far side completely untouched, reading as a cluster-gap-
-  // cluster split rather than one continuous spread. Scaling the shift by
-  // (cards.length - distance) for every other card instead gives every
-  // card a falloff proportional to its distance from the hovered one, with
-  // no hard cutoff.
-  //
-  // Only active at lg: and up (FAN_MIN_WIDTH matches the breakpoint
-  // js/main.js's renderDashboard uses for the .fan-card layout classes);
-  // below that these are normal grid items and card-hover's plain CSS
-  // lift-on-hover is all that applies. A matchMedia listener flips the
-  // fan on/off live if the viewport crosses that width, rather than only
-  // ever checking once at load.
-  const FAN_MIN_WIDTH = "(min-width: 1024px)";
-  const FAN_ARC_SPAN = 26; // total degrees swept from the first card to the last
-  const FAN_RADIUS = 1300; // px below the row the shared pivot sits at
-  const FAN_NEIGHBOR_SHIFT = 1.8; // degrees; multiplied by (cards.length - distance) for every other card
-  const FAN_POP_LIFT = -16; // px the hovered card rises by
-  const FAN_POP_SCALE = 1.05;
+  // Replaces the earlier hover-driven arc/fan: with 6 stat numbers that
+  // actually need to be read, showing all of them at once and expecting
+  // hover to surface each one didn't work — a deck shows exactly one,
+  // fully sized and legible, and works identically at every breakpoint
+  // (no lg:-only gating needed, unlike the fan).
+  const STACK_TRANSITION_MS = 550;
 
-  function initDashboardFan() {
+  function initDashboardStack() {
     if (typeof gsap === "undefined") return;
 
-    const cards = Array.from(document.querySelectorAll("#dashboard-grid .fan-card"));
-    if (!cards.length) return;
+    const stack = document.getElementById("dashboard-stack");
+    const cards = stack ? Array.from(stack.querySelectorAll(".stat-card")) : [];
+    const prevBtn = document.getElementById("stack-prev");
+    const nextBtn = document.getElementById("stack-next");
+    const counterEl = document.getElementById("stack-counter");
+    if (!stack || !cards.length) return;
 
-    const step = cards.length > 1 ? FAN_ARC_SPAN / (cards.length - 1) : 0;
-    const restAngle = (i) => -FAN_ARC_SPAN / 2 + i * step;
+    const n = cards.length;
+    let current = 0;
+    let animating = false;
 
-    let active = false;
-
-    function applyRest(card, i, animate) {
-      const vars = { rotation: active ? restAngle(i) : 0, xPercent: active ? -50 : 0, y: 0, scale: 1, zIndex: 1 };
-      if (animate) gsap.to(card, { ...vars, duration: 0.55, ease: "power3.out" });
-      else gsap.set(card, vars);
+    // How far *forward* (wrapping) card i sits from the active one — the
+    // reference's own z-index cascade is keyed off this same "next, next
+    // +1, next+2…" distance, not raw index difference, so the upcoming
+    // card in sequence is always the one peeking out most from behind.
+    function forwardDistance(i) {
+      return (i - current + n) % n;
     }
 
-    function enable() {
-      active = true;
+    function apply(animate) {
       cards.forEach((card, i) => {
-        gsap.set(card, { transformOrigin: `50% ${FAN_RADIUS}px` });
-        applyRest(card, i, false);
+        const restAngle = parseFloat(card.dataset.restAngle) || 0;
+        const isActive = i === current;
+        gsap.to(card, {
+          rotation: isActive ? 0 : restAngle,
+          scale: isActive ? 1 : 0.94,
+          zIndex: isActive ? n + 1 : n - forwardDistance(i),
+          duration: animate ? STACK_TRANSITION_MS / 1000 : 0,
+          ease: "back.out(1.6)",
+        });
+        gsap.to(card.querySelectorAll(".stat-card-fade"), {
+          opacity: isActive ? 1 : 0,
+          y: isActive ? 0 : 14,
+          duration: animate ? 0.4 : 0,
+          delay: animate && isActive ? 0.18 : 0,
+          ease: "power2.out",
+          overwrite: true,
+        });
       });
+      if (counterEl) counterEl.textContent = `${current + 1} / ${n}`;
     }
 
-    function disable() {
-      active = false;
-      cards.forEach((card, i) => applyRest(card, i, false));
+    function goTo(index, animate) {
+      if (animating && animate) return;
+      current = ((index % n) + n) % n;
+      if (animate) {
+        animating = true;
+        gsap.delayedCall(STACK_TRANSITION_MS / 1000, () => (animating = false));
+      }
+      apply(animate);
+
+      const counterValueEl = cards[current].querySelector(".counter-value");
+      if (counterValueEl) {
+        // Recounts from 0 every time this card becomes active (not just
+        // the first time it's scrolled into view) — each shuffle is its
+        // own small reveal moment, matching the reference's own habit of
+        // re-running its reveal choreography on every activation.
+        counterValueEl.textContent = "0";
+        animateNumber(counterValueEl, parseFloat(counterValueEl.dataset.target), 0, 1.1);
+      }
     }
 
-    function hoverIn(i) {
-      if (!active) return;
-      cards.forEach((card, j) => {
-        const dist = j - i;
-        if (dist === 0) {
-          gsap.to(card, { y: FAN_POP_LIFT, scale: FAN_POP_SCALE, zIndex: 10, duration: 0.55, ease: "power3.out" });
-        } else {
-          const shift = Math.sign(dist) * (cards.length - Math.abs(dist)) * FAN_NEIGHBOR_SHIFT;
-          gsap.to(card, { rotation: restAngle(j) + shift, zIndex: 2, duration: 0.55, ease: "power3.out" });
-        }
-      });
-    }
+    apply(false);
+    if (prevBtn) prevBtn.addEventListener("click", () => goTo(current - 1, true));
+    if (nextBtn) nextBtn.addEventListener("click", () => goTo(current + 1, true));
 
-    function hoverOut() {
-      if (!active) return;
-      cards.forEach((card, i) => applyRest(card, i, true));
-    }
-
-    cards.forEach((card, i) => {
-      card.addEventListener("pointerenter", () => hoverIn(i));
-      card.addEventListener("pointerleave", hoverOut);
-    });
-
-    const mq = window.matchMedia(FAN_MIN_WIDTH);
-    if (mq.matches) enable();
-    mq.addEventListener("change", (e) => (e.matches ? enable() : disable()));
+    // The very first activation waits for the deck to actually be on
+    // screen, same as every other count-up on this page; every later one
+    // is a direct response to a click, so it never needs to wait.
+    runOnScroll(stack, () => goTo(0, true), "top 85%");
   }
 
   // ---------- Dashboard heading: hand-drawn highlight on "semester" ----------
@@ -1001,7 +1004,7 @@ const Animations = (() => {
     initImpactSection();
     initStackCards();
     initDashboardWaves();
-    initDashboardFan();
+    initDashboardStack();
     initHeadingHighlight();
   }
 

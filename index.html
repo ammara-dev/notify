@@ -219,9 +219,9 @@
   <!-- DASHBOARD OVERVIEW: the one section whose background switches from
        the site's black base to solid gold (the secondary brand color) —
        every element sitting directly on it below (eyebrow/heading/
-       paragraph) is recolored to ink for contrast; the dashboard-grid stat
-       cards need no change since they carry their own dark card background
-       regardless of what's behind them. data-cursor-theme="light" flips the
+       paragraph) is recolored to ink for contrast; the stat-card deck
+       needs no change since it carries its own dark card background
+       regardless of what's behind it. data-cursor-theme="light" flips the
        custom cursor to black while it's over this section — see
        js/main.js (initCursorThemeSwitch); any future light-background
        section just needs the same attribute, no extra JS. -->
@@ -275,14 +275,33 @@
         </g>
       </svg></span>, at a glance.</h2>
       <p class="reveal text-ink/70 mb-12 max-w-xl">Six numbers that summarize where things stand right now, across every course.</p>
-      <!-- Stat cards: a plain 2-col grid at narrow widths, switching to an
-           arc/fan arrangement at lg: and up — see js/animations.js
-           (initDashboardFan) for the rotation logic and js/main.js
-           (renderDashboard) for the .fan-card markup. lg:h-56 gives the
-           container an explicit height up front (cards become
-           lg:absolute, taken out of flow) so there's no layout jump
-           waiting on JS to size anything. -->
-      <div id="dashboard-grid" class="grid grid-cols-2 gap-5 lg:relative lg:block lg:h-56"></div>
+      <!-- Stat "deck": one stat fully visible/readable at a time, the rest
+           tilted and stacked behind it — see js/animations.js
+           (initDashboardStack) for the shuffle logic and js/main.js
+           (renderDashboard) for the .stat-card markup. Every card is
+           position:absolute inset-0 (all stacked at the exact same spot),
+           so the container needs an explicit size up front — h-72/h-80
+           here — rather than sizing itself from in-flow content. Works
+           the same at every breakpoint (no lg: gating needed), unlike the
+           arc/fan this replaced, which only had room to work on wide
+           screens. reveal sits on this outer wrapper, not the individual
+           .stat-card elements — the whole deck (plus the prev/next
+           controls) fades up as one unit alongside the eyebrow/heading/
+           paragraph above it, same as every other .reveal-section; the
+           per-card rotation/active-content opacity below is a completely
+           separate concern owned by initDashboardStack. -->
+      <div class="reveal flex flex-col items-center">
+        <div id="dashboard-stack" class="relative w-full max-w-sm h-72 md:h-80"></div>
+        <div class="flex items-center gap-5 mt-7">
+          <button id="stack-prev" type="button" aria-label="Previous stat" class="w-11 h-11 rounded-full bg-ink-800 border border-ink-700 hover:border-gold transition-colors flex items-center justify-center">
+            <i data-lucide="chevron-left" class="w-4 h-4 text-paper"></i>
+          </button>
+          <span id="stack-counter" class="text-sm text-ink/70 font-medium tabular-nums w-12 text-center"></span>
+          <button id="stack-next" type="button" aria-label="Next stat" class="w-11 h-11 rounded-full bg-ink-800 border border-ink-700 hover:border-gold transition-colors flex items-center justify-center">
+            <i data-lucide="chevron-right" class="w-4 h-4 text-paper"></i>
+          </button>
+        </div>
+      </div>
     </div>
   </section>
 
