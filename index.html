@@ -225,27 +225,7 @@
        custom cursor to black while it's over this section — see
        js/main.js (initCursorThemeSwitch); any future light-background
        section just needs the same attribute, no extra JS. -->
-  <section id="dashboard" data-cursor-theme="light" class="reveal-section section-pad bg-gold relative">
-    <!-- Wave-cap: the section's actual top edge — an irregular
-         mountain-range silhouette in gold that replaces the straight
-         border this used to have, so the seam with the black section
-         above reads as an organic coastline rather than a hard line. See
-         js/animations.js (initDashboardWaveCap) for the two-stage motion:
-         a scroll-scrubbed rise from below into resting position as the
-         section enters the viewport, then — once settled — a slow
-         independent horizontal drift that runs forever, decoupled from
-         scroll ("living water" rather than a static divider). The path
-         itself is built at runtime (not in this markup); #wave-cap-group
-         is just where it gets appended. Deliberately NOT clipped by the
-         section itself (unlike #dashboard-waves below) — its whole point
-         is to paint outside the section's own box, over the tail end of
-         #preview above it; only its own box clips its horizontal drift. -->
-    <div id="dashboard-wave-cap" class="absolute inset-x-0 -top-14 md:-top-20 lg:-top-24 h-28 md:h-40 lg:h-48 overflow-hidden pointer-events-none z-[6]" aria-hidden="true">
-      <svg class="absolute inset-0 w-full h-full" viewBox="0 0 1440 200" preserveAspectRatio="none">
-        <g id="wave-cap-group"></g>
-      </svg>
-    </div>
-
+  <section id="dashboard" data-cursor-theme="light" class="reveal-section section-pad border-t border-ink-700 bg-gold relative">
     <!-- Parallax wave background — see js/animations.js (initDashboardWaves)
          for the scroll-driven drift. Three tone-on-tone gold-600 wave
          shapes (same hue as the section background, only opacity/shape
@@ -253,9 +233,7 @@
          this was inspired by. Each layer is oversized (-top/-bottom bleed
          past the section's own edges) so vertical parallax travel never
          exposes a gap at the top or bottom; this wrapper's own
-         overflow-hidden clips it back down to the section's visible box
-         (kept off the section element itself, unlike before, so the
-         wave-cap above can still overlap past the section's own top edge).
+         overflow-hidden clips it back down to the section's visible box.
          Starts hidden and fades in the instant the section reaches the
          viewport, independent of the drift itself. -->
     <div id="dashboard-waves" class="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
@@ -278,17 +256,7 @@
 
     <div class="max-w-6xl mx-auto relative z-10">
       <span class="reveal text-ink/70 text-sm uppercase tracking-widest">Overview</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4 text-ink">Your
-        <!-- Hand-drawn highlight ring — see js/animations.js
-             (initHeadingHighlight) for the generated wobbly-loop path and
-             the continuous breathing wobble. The svg's box is sized purely
-             via the negative-inset utility classes below (no runtime
-             measurement of the word), so it scales with the heading at
-             every breakpoint automatically. -z-10 keeps it behind the
-             word's own glyphs; z-0 on the span gives that negative
-             z-index a stacking context scoped to just this span instead of
-             competing with unrelated page elements. -->
-        <span id="dash-highlight-word" class="relative z-0 inline-block">semester<svg class="absolute -inset-x-4 -inset-y-3 -z-10 pointer-events-none" viewBox="0 0 220 70" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g id="dash-highlight-group"></g></svg></span>, at a glance.</h2>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4 text-ink">Your semester, at a glance.</h2>
       <p class="reveal text-ink/70 mb-12 max-w-xl">Six numbers that summarize where things stand right now, across every course.</p>
       <div id="dashboard-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </div>
