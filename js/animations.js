@@ -746,12 +746,67 @@ const Animations = (() => {
     });
   }
 
+  // ---------- Dashboard overview: wave parallax background ----------
+  //
+  // Unlike the impact/stack sequences above, #dashboard isn't pinned/
+  // sticky — it's a normal in-flow section, so "parallax" here is just each
+  // wave layer translating a different distance across the same scroll
+  // range (trigger enters at the bottom of the viewport, ends at the top),
+  // the same idea as the reference's per-layer scroll multiplier, driven
+  // through ScrollTrigger/scrub instead of a raw scroll listener so it stays
+  // in sync with Lenis's smoothed scroll position rather than the raw
+  // (unsmoothed) window.scrollY the reference reads directly.
+  function initDashboardWaves() {
+    if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") return;
+    gsap.registerPlugin(ScrollTrigger);
+
+    const section = document.getElementById("dashboard");
+    const waves = document.getElementById("dashboard-waves");
+    const layers = waves ? Array.from(waves.querySelectorAll("[data-wave-layer]")) : [];
+    if (!section || !waves || !layers.length) return;
+
+    // Hidden until the section is actually on screen, then a quick one-shot
+    // fade — "visible as soon as the section enters the viewport" — kept
+    // separate from the scrubbed drift below so the reveal always finishes
+    // in the same 0.6s regardless of how fast the user scrolls past it.
+    gsap.set(waves, { opacity: 0 });
+    runOnScroll(
+      waves,
+      () => gsap.to(waves, { opacity: 1, duration: 0.6, ease: "power1.out" }),
+      "top bottom"
+    );
+
+    // Travel distance in px per layer, back to front — the "depth" comes
+    // entirely from how far each one moves over the identical scroll range,
+    // not from any per-layer trigger of its own.
+    const TRAVEL = { back: 16, mid: 36, front: 62 };
+
+    layers.forEach((layer) => {
+      const distance = TRAVEL[layer.dataset.waveLayer] ?? 32;
+      gsap.fromTo(
+        layer,
+        { y: -distance },
+        {
+          y: distance,
+          ease: "none",
+          scrollTrigger: {
+            trigger: section,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: true,
+          },
+        }
+      );
+    });
+  }
+
   function init() {
     initLenis();
     initHero();
     initScrollReveals();
     initImpactSection();
     initStackCards();
+    initDashboardWaves();
   }
 
   return { init, scrollTo, animateNumber, fadeSwap, runOnScroll };

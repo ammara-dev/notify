@@ -216,12 +216,45 @@
     </div>
   </section>
 
-  <!-- DASHBOARD OVERVIEW -->
-  <section id="dashboard" class="reveal-section section-pad border-t border-ink-700 bg-ink-800/40">
-    <div class="max-w-6xl mx-auto">
-      <span class="reveal text-gold text-sm uppercase tracking-widest">Overview</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Your semester, at a glance.</h2>
-      <p class="reveal text-paper-muted mb-12 max-w-xl">Six numbers that summarize where things stand right now, across every course.</p>
+  <!-- DASHBOARD OVERVIEW: the one section whose background switches from
+       the site's black base to solid gold (the secondary brand color) —
+       every element sitting directly on it below (eyebrow/heading/
+       paragraph) is recolored to ink for contrast; the dashboard-grid stat
+       cards need no change since they carry their own dark card background
+       regardless of what's behind them. -->
+  <section id="dashboard" class="reveal-section section-pad border-t border-ink-700 bg-gold relative overflow-hidden">
+    <!-- Parallax wave background — see js/animations.js (initDashboardWaves)
+         for the scroll-driven drift. Three tone-on-tone gold-600 wave
+         shapes (same hue as the section background, only opacity/shape
+         differs) rather than the mountain/landscape art in the reference
+         this was inspired by. Each layer is oversized (-top/-bottom bleed
+         past the section's own edges) so vertical parallax travel never
+         exposes a gap at the top or bottom; the section's own
+         overflow-hidden clips it back down to the visible box. Starts
+         hidden and fades in the instant the section reaches the viewport,
+         independent of the drift itself. -->
+    <div id="dashboard-waves" class="absolute inset-0 pointer-events-none" aria-hidden="true">
+      <div data-wave-layer="back" class="absolute inset-x-0 -top-16 -bottom-16">
+        <svg class="w-full h-full" viewBox="0 0 1440 320" preserveAspectRatio="none">
+          <path fill="#B8863A" fill-opacity="0.25" d="M0,180 C240,150 480,150 720,170 C960,190 1200,190 1440,160 L1440,320 L0,320 Z"></path>
+        </svg>
+      </div>
+      <div data-wave-layer="mid" class="absolute inset-x-0 -top-16 -bottom-16">
+        <svg class="w-full h-full" viewBox="0 0 1440 320" preserveAspectRatio="none">
+          <path fill="#B8863A" fill-opacity="0.4" d="M0,200 C240,230 480,230 720,190 C960,150 1200,150 1440,190 L1440,320 L0,320 Z"></path>
+        </svg>
+      </div>
+      <div data-wave-layer="front" class="absolute inset-x-0 -top-16 -bottom-16">
+        <svg class="w-full h-full" viewBox="0 0 1440 320" preserveAspectRatio="none">
+          <path fill="#B8863A" fill-opacity="0.6" d="M0,220 C240,260 480,180 720,220 C960,260 1200,180 1440,220 L1440,320 L0,320 Z"></path>
+        </svg>
+      </div>
+    </div>
+
+    <div class="max-w-6xl mx-auto relative z-10">
+      <span class="reveal text-ink/70 text-sm uppercase tracking-widest">Overview</span>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4 text-ink">Your semester, at a glance.</h2>
+      <p class="reveal text-ink/70 mb-12 max-w-xl">Six numbers that summarize where things stand right now, across every course.</p>
       <div id="dashboard-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </div>
   </section>
