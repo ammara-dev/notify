@@ -501,7 +501,7 @@
         <div class="relative w-28 h-28 md:w-32 md:h-32">
           <svg viewBox="0 0 120 120" class="w-full h-full -rotate-90">
             <circle cx="60" cy="60" r="${R}" fill="none" stroke="currentColor" stroke-width="${STROKE}" class="text-ink-700"></circle>
-            <circle cx="60" cy="60" r="${R}" fill="none" stroke-width="${STROKE}" stroke-linecap="round"
+            <circle cx="60" cy="60" r="${R}" fill="none" stroke="currentColor" stroke-width="${STROKE}" stroke-linecap="round"
               class="progress-ring text-${s.color}" data-target="${s.value}"
               style="stroke-dasharray:${C}; stroke-dashoffset:${C}; filter:drop-shadow(0 0 6px currentColor);"></circle>
           </svg>
