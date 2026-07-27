@@ -18,6 +18,13 @@ body {
    "this element animates its transform" only on the first shuffle. */
 #dashboard-stack .stat-card {
   will-change: transform;
+  /* .card's own border-ink-700 reads as almost invisible here — every
+     card in the deck shares the same dark ink-800 fill, so a near-black
+     border between two overlapping same-color cards barely registers.
+     A faint warm hairline (versus a plain gray/white one) keeps each
+     card's own edge legible against its stacked neighbor while staying
+     tied to the brand's gold accent rather than a generic outline. */
+  border-color: rgba(217, 169, 78, 0.18);
 }
 
 /* Lenis recommended baseline (https://github.com/darkroomengineering/lenis) */

@@ -343,13 +343,16 @@
   const STAT_REST_ANGLES = [-6, 8, -4, 10, -7, 5];
 
   function renderDashboard() {
+    const total = Data.DASHBOARD_STATS.length;
     els.dashboardStack.innerHTML = Data.DASHBOARD_STATS.map((s, i) => `
-      <div class="stat-card card absolute inset-0 p-8 flex flex-col items-center justify-center text-center" data-rest-angle="${STAT_REST_ANGLES[i % STAT_REST_ANGLES.length]}">
-        <span class="stat-card-fade w-14 h-14 rounded-2xl bg-${s.color}/10 border border-${s.color}/30 flex items-center justify-center mb-5">
+      <div class="stat-card card absolute inset-0 p-7 flex flex-col items-center justify-center text-center" data-rest-angle="${STAT_REST_ANGLES[i % STAT_REST_ANGLES.length]}">
+        <span class="stat-card-fade text-xs text-paper-muted/60 uppercase tracking-widest">${i + 1} / ${total}</span>
+        <span class="stat-card-fade w-14 h-14 rounded-2xl bg-${s.color}/10 border border-${s.color}/30 flex items-center justify-center mt-4 mb-4">
           <i data-lucide="${s.icon}" class="w-6 h-6 text-${s.color}-400"></i>
         </span>
-        <p class="stat-card-fade counter-value font-display font-semibold text-5xl md:text-6xl text-paper mb-2" data-target="${s.value}">0</p>
-        <p class="stat-card-fade text-paper-muted text-base">${s.label}</p>
+        <p class="stat-card-fade counter-value font-display font-semibold text-5xl md:text-6xl text-paper" data-target="${s.value}">0</p>
+        <h3 class="stat-card-fade font-display font-semibold text-lg text-paper mt-3">${s.label}</h3>
+        <p class="stat-card-fade text-paper-muted text-sm mt-2 max-w-[240px]">${s.description}</p>
       </div>
     `).join("");
     if (window.lucide) lucide.createIcons();

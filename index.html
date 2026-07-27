@@ -280,8 +280,10 @@
            (initDashboardStack) for the shuffle logic and js/main.js
            (renderDashboard) for the .stat-card markup. Every card is
            position:absolute inset-0 (all stacked at the exact same spot),
-           so the container needs an explicit size up front — h-72/h-80
-           here — rather than sizing itself from in-flow content. Works
+           so the container needs an explicit size up front — sized here
+           for a position badge + icon + number + title + one-line
+           description per card — rather than sizing itself from in-flow
+           content. Works
            the same at every breakpoint (no lg: gating needed), unlike the
            arc/fan this replaced, which only had room to work on wide
            screens. reveal sits on this outer wrapper, not the individual
@@ -291,7 +293,7 @@
            per-card rotation/active-content opacity below is a completely
            separate concern owned by initDashboardStack. -->
       <div class="reveal flex flex-col items-center">
-        <div id="dashboard-stack" class="relative w-full max-w-sm h-72 md:h-80"></div>
+        <div id="dashboard-stack" class="relative w-full max-w-sm h-[340px] md:h-[380px]"></div>
         <div class="flex items-center gap-5 mt-7">
           <button id="stack-prev" type="button" aria-label="Previous stat" class="w-11 h-11 rounded-full bg-ink-800 border border-ink-700 hover:border-gold transition-colors flex items-center justify-center">
             <i data-lucide="chevron-left" class="w-4 h-4 text-paper"></i>

@@ -122,13 +122,17 @@ const Data = (() => {
 
   const DEADLINES = DEADLINES_RAW.map((d) => ({ ...d, daysLeft: daysBetween(d.date) }));
 
+  // description is the one line each stat card in the "at a glance" deck
+  // shows under its number/label — short, on-brand copy explaining what
+  // the stat actually means, not more data (there's nothing beyond value/
+  // label/icon/color to draw from for these six).
   const DASHBOARD_STATS = [
-    { id: "totalAssignments", label: "Total Assignments", value: 8, icon: "file-text", color: "gold" },
-    { id: "upcomingQuizzes", label: "Upcoming Quizzes", value: 3, icon: "zap", color: "teal" },
-    { id: "newNotices", label: "New Notices", value: 5, icon: "megaphone", color: "sage" },
-    { id: "pendingTasks", label: "Pending Tasks", value: 4, icon: "clock", color: "rust" },
-    { id: "completedTasks", label: "Completed Tasks", value: 21, icon: "check-circle", color: "gold" },
-    { id: "recentResults", label: "Recent Results", value: 6, icon: "award", color: "violet" },
+    { id: "totalAssignments", label: "Total Assignments", value: 8, icon: "file-text", color: "gold", description: "Every assignment posted this semester, across all your enrolled courses." },
+    { id: "upcomingQuizzes", label: "Upcoming Quizzes", value: 3, icon: "zap", color: "teal", description: "Scheduled quizzes still ahead — plan your prep time before they open." },
+    { id: "newNotices", label: "New Notices", value: 5, icon: "megaphone", color: "sage", description: "Fresh announcements from your instructors and the university, still unread." },
+    { id: "pendingTasks", label: "Pending Tasks", value: 4, icon: "clock", color: "rust", description: "Assignments and quizzes you haven't submitted yet — don't let these slip." },
+    { id: "completedTasks", label: "Completed Tasks", value: 21, icon: "check-circle", color: "gold", description: "Everything you've already submitted and cleared this semester." },
+    { id: "recentResults", label: "Recent Results", value: 6, icon: "award", color: "violet", description: "Graded work with marks now visible on your gradebook." },
   ];
 
   const PROGRESS_STATS = [
