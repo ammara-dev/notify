@@ -802,128 +802,55 @@ const Animations = (() => {
 
   // ---------- Dashboard heading: hand-drawn highlight on "semester" ----------
   //
-  // Studied (not copied) from a hover-triggered reference that sketches an
-  // SVG ring around a link on mouseenter: measure the target's real
-  // rendered box, build/position an SVG to match exactly, then reveal a
-  // stroke via getTotalLength() + dasharray/dashoffset. Adapted two ways:
-  // triggered once on scroll instead of on hover (this heading doesn't
-  // have a hover moment to hang the effect on), and re-measured on font-
-  // settle and window resize rather than once right before a hover fires —
-  // a hover always measures at the exact moment it's needed, but a
+  // Adapted directly from a hover-triggered reference that sketches a
+  // fixed hand-drawn SVG path around a link on mouseenter: same path data
+  // (see #dash-highlight-path in index.html, recolored to ink), same
+  // preserveAspectRatio="none" stretch-to-fit trick — one fixed shape,
+  // stretched non-uniformly to match whatever box the target measures out
+  // to, which is how the reference adapts to any hovered link's width/
+  // height without needing to know it in advance — and the same
+  // getTotalLength() + dasharray/dashoffset reveal. Two differences: this
+  // triggers once on scroll instead of on hover (a heading doesn't have a
+  // hover moment to hang the effect on), and it re-measures on font-settle
+  // and window resize rather than once right before a hover fires, since a
   // scroll-triggered effect has to stay correct across whatever layout
   // changes happen between page load and the moment it's actually shown.
-  const HIGHLIGHT_PAD_X = 16;
-  const HIGHLIGHT_PAD_Y = 12;
-
-  // Catmull-Rom-to-Bezier: a curve through a set of points with continuous
-  // tangents at each one (no cusps), so the loop reads as one sketched
-  // pass rather than a faceted polygon.
-  function catmullRomToBezierPath(points, closed) {
-    const n = points.length;
-    const at = (i) => (closed ? points[((i % n) + n) % n] : points[Math.max(0, Math.min(n - 1, i))]);
-    let d = `M ${points[0].x},${points[0].y} `;
-    const segments = closed ? n : n - 1;
-    for (let i = 0; i < segments; i++) {
-      const p0 = at(i - 1);
-      const p1 = at(i);
-      const p2 = at(i + 1);
-      const p3 = at(i + 2);
-      const cp1x = p1.x + (p2.x - p0.x) / 6;
-      const cp1y = p1.y + (p2.y - p0.y) / 6;
-      const cp2x = p2.x - (p3.x - p1.x) / 6;
-      const cp2y = p2.y - (p3.y - p1.y) / 6;
-      d += `C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y} `;
-    }
-    if (closed) d += "Z";
-    return d;
-  }
-
-  // An open spiral of ~1.35 turns around the word — not a closed loop —
-  // so it reads the way a hand actually circles something for emphasis:
-  // one pass, then a second partial pass slightly inside the first,
-  // ending with a short open tail rather than snapping shut on itself.
-  // Jitter is mild (a couple of low-amplitude overlapping sine waves,
-  // under 6% of the radius) so the shape still reads as "basically a
-  // circle" — the earlier version's much wider per-point swings (down to
-  // 0.62x/up to 1.32x the radius) were what made it look like a jagged
-  // blob instead of a hand-drawn ellipse. Scaled to whatever box (w, h)
-  // the caller measured, so the ring's proportions always match the
-  // word's actual current shape.
-  function buildHighlightPath(w, h) {
-    const cx = w / 2;
-    const cy = h / 2;
-    const rx = w / 2;
-    const ry = h / 2;
-    const TURNS = 1.35;
-    const POINTS_PER_TURN = 16;
-    const totalPoints = Math.round(TURNS * POINTS_PER_TURN);
-
-    const points = [];
-    for (let i = 0; i <= totalPoints; i++) {
-      const turns = i / POINTS_PER_TURN;
-      const angle = turns * Math.PI * 2;
-      const jitter = 1 + Math.sin(angle * 3 + 1.3) * 0.035 + Math.sin(angle * 5.2) * 0.02;
-      // Radius eases down slightly across the pass — the second loop
-      // sits a touch inside the first, like a hand not retracing its own
-      // line exactly, rather than one path perfectly overlapping itself.
-      const spiralShrink = 1 - turns * 0.045;
-      const r = jitter * spiralShrink;
-      points.push({ x: cx + Math.cos(angle) * rx * r, y: cy + Math.sin(angle) * ry * r });
-    }
-    return catmullRomToBezierPath(points, false);
-  }
+  const HIGHLIGHT_PAD_X = 25; // matches the reference's `width: w + 50` (25px each side)
+  const HIGHLIGHT_PAD_Y = 20; // matches the reference's `height: h + 40` (20px top/bottom)
 
   function initHeadingHighlight() {
     if (typeof gsap === "undefined") return;
 
     const word = document.getElementById("dash-highlight-word");
-    if (!word) return;
-
-    const svgNS = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("aria-hidden", "true");
-    svg.style.position = "absolute";
-    svg.style.pointerEvents = "none";
-    svg.style.overflow = "visible";
-    const group = document.createElementNS(svgNS, "g");
-    svg.appendChild(group);
-    word.appendChild(svg);
-
-    const path = document.createElementNS(svgNS, "path");
-    path.setAttribute("fill", "none");
-    path.setAttribute("stroke", "#0B0B0A");
-    path.setAttribute("stroke-width", "3");
-    path.setAttribute("stroke-linecap", "round");
-    path.setAttribute("stroke-linejoin", "round");
-    group.appendChild(path);
-    gsap.set(group, { transformOrigin: "50% 50%" });
+    const svg = document.getElementById("dash-highlight-svg");
+    const path = document.getElementById("dash-highlight-path");
+    if (!word || !svg || !path) return;
 
     let started = false;
 
-    // Re-measures the word and rebuilds the ring to match exactly — run
-    // once at load, again once webfonts settle (the initial measurement
-    // may still be against a fallback font), and again on every resize,
-    // so the ring always hugs the word's *actual* current rendered box
-    // instead of a fixed guess. This never shifts layout (the svg is
-    // absolutely positioned, out of flow) and never flickers: before the
-    // draw-in has started, it silently reshapes the still-fully-hidden
-    // path; afterward, dasharray/dashoffset are left alone (dashoffset:0
-    // still means "fully shown" regardless of the path's exact length),
-    // so only the geometry updates, never the visibility.
+    // Resizes/positions the svg box around the word's current measured
+    // size — the fixed path inside just stretches to fill it, via
+    // preserveAspectRatio="none" on the svg itself, so there's no path
+    // geometry to rebuild here, only the box. Run once at load, again once
+    // webfonts settle (the very first measurement may still be against a
+    // fallback font), and again on every resize, so the box always
+    // matches the word's *actual* current rendered size. Never shifts
+    // layout (the svg is absolutely positioned, out of flow) and never
+    // flickers: before the draw-in has started this just silently resizes
+    // the still-fully-hidden path; afterward dasharray/dashoffset are left
+    // alone (dashoffset:0 still means "fully shown" regardless of the
+    // path's current on-screen size), so only the box updates, never the
+    // visibility.
     function layout() {
       const w = word.offsetWidth;
       const h = word.offsetHeight;
       if (!w || !h) return;
 
-      const boxW = w + HIGHLIGHT_PAD_X * 2;
-      const boxH = h + HIGHLIGHT_PAD_Y * 2;
-      svg.setAttribute("viewBox", `0 0 ${boxW} ${boxH}`);
-      svg.style.width = boxW + "px";
-      svg.style.height = boxH + "px";
+      svg.style.width = w + HIGHLIGHT_PAD_X * 2 + "px";
+      svg.style.height = h + HIGHLIGHT_PAD_Y * 2 + "px";
       svg.style.left = -HIGHLIGHT_PAD_X + "px";
       svg.style.top = -HIGHLIGHT_PAD_Y + "px";
 
-      path.setAttribute("d", buildHighlightPath(boxW, boxH));
       if (!started) {
         const length = path.getTotalLength();
         gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
@@ -939,11 +866,16 @@ const Animations = (() => {
       resizeTimer = setTimeout(layout, 150);
     });
 
+    gsap.set(path, { transformOrigin: "50% 50%" });
+
     // Draw-in: one shot, the first time the heading nears the viewport —
     // runOnScroll's ScrollTrigger is `once: true` internally, so this never
     // re-triggers on a later scroll back into view. A gentle ease (not
     // linear) so the stroke reads as a hand slowing into the first point
-    // and out of the last, like someone actually sketching it.
+    // and out of the last, like someone actually sketching it — the
+    // reference randomizes duration per path for the same "not
+    // mechanical" reason, but with only one path here a fixed gentle ease
+    // does the same job.
     runOnScroll(
       word,
       () => {
@@ -954,11 +886,11 @@ const Animations = (() => {
           ease: "power1.inOut",
           onComplete: () => {
             // Only once the line is fully drawn: a small symmetric
-            // scale/rotate wobble around the ring's own center, subtle
-            // enough to read as "quietly alive" rather than compete with
-            // the drawing that just finished.
+            // scale/rotate wobble, subtle enough to read as "quietly
+            // alive" rather than compete with the drawing that just
+            // finished.
             gsap.fromTo(
-              group,
+              path,
               { rotation: -0.6, scale: 0.99 },
               { rotation: 0.6, scale: 1.01, duration: 4.5, ease: "sine.inOut", yoyo: true, repeat: -1 }
             );
