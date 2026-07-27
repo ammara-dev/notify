@@ -800,6 +800,97 @@ const Animations = (() => {
     });
   }
 
+  // ---------- Dashboard wave-cap: organic top-edge transition ----------
+  //
+  // Replaces the straight border that used to sit between #preview (black)
+  // and #dashboard (gold) with an irregular mountain-range silhouette,
+  // built the same way preloader.js builds its letter-fill waves: one
+  // repeating unit assembled from segments of varying width/height (so the
+  // shape reads as natural/uneven rather than a uniform sine), drawn
+  // several cycles wide, then drifted forever by shifting exactly one full
+  // cycle-width at a time — since every segment starts and ends at the
+  // same baseline, the loop point is invisible no matter how many cycles
+  // have already scrolled past.
+  const CAP_PEAKS = [
+    { w: 210, h: 34 },
+    { w: 260, h: 60 },
+    { w: 190, h: 20 },
+    { w: 230, h: 46 },
+    { w: 220, h: 68 },
+    { w: 200, h: 28 },
+  ];
+  const CAP_CYCLE_WIDTH = CAP_PEAKS.reduce((sum, p) => sum + p.w, 0);
+  const CAP_BASE_Y = 150;
+  const CAP_VIEW_H = 200;
+  const CAP_CYCLES_DRAWN = 3; // drawn wider than the viewBox so a full cycle-width shift never exposes an edge
+
+  function buildCapPath() {
+    let x = 0;
+    let d = `M0,${CAP_BASE_Y} `;
+    for (let i = 0; i < CAP_PEAKS.length * CAP_CYCLES_DRAWN; i++) {
+      const { w, h } = CAP_PEAKS[i % CAP_PEAKS.length];
+      const peakY = CAP_BASE_Y - h;
+      d += `C ${x + w * 0.25},${peakY} ${x + w * 0.75},${peakY} ${x + w},${CAP_BASE_Y} `;
+      x += w;
+    }
+    d += `L ${x},${CAP_VIEW_H} L 0,${CAP_VIEW_H} Z`;
+    return d;
+  }
+
+  function initDashboardWaveCap() {
+    if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") return;
+    gsap.registerPlugin(ScrollTrigger);
+
+    const section = document.getElementById("dashboard");
+    const cap = document.getElementById("dashboard-wave-cap");
+    const group = document.getElementById("wave-cap-group");
+    if (!section || !cap || !group) return;
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const path = document.createElementNS(svgNS, "path");
+    path.setAttribute("fill", "#D9A94E");
+    path.setAttribute("d", buildCapPath());
+    group.appendChild(path);
+
+    // Rise: parked below its resting spot until the section starts
+    // entering the viewport, then scrubbed up to y:0 well before the
+    // section is fully on screen. Scroll-driven only across that range —
+    // once scroll passes the trigger's `end`, GSAP simply stops updating
+    // the tween, so the cap stays parked at y:0 for the rest of the
+    // section's scroll life instead of continuing to move. 160 comfortably
+    // exceeds the cap's own overlap-into-the-black-section distance at
+    // every breakpoint (the -top-* offsets in index.html, up to -144px at
+    // lg), so at rest (pre-scroll) the whole silhouette sits fully sunk
+    // below the section's top edge with no jagged line showing yet.
+    gsap.fromTo(
+      cap,
+      { y: 160 },
+      {
+        y: 0,
+        ease: "none",
+        scrollTrigger: {
+          trigger: section,
+          start: "top bottom",
+          end: "top 75%",
+          scrub: true,
+        },
+      }
+    );
+
+    // Flow: a slow, constant horizontal drift, entirely independent of
+    // scroll position — "living water" rather than a static divider.
+    // Starts the first time the section nears the viewport and then just
+    // keeps going, same as the rise above not needing a reduced-motion
+    // gate (consistent with every other scroll-driven sequence in this
+    // file — only the free-running custom cursor trail respects that
+    // preference).
+    runOnScroll(
+      cap,
+      () => gsap.to(group, { x: "-=" + CAP_CYCLE_WIDTH, duration: 48, ease: "none", repeat: -1 }),
+      "top bottom"
+    );
+  }
+
   function init() {
     initLenis();
     initHero();
@@ -807,6 +898,7 @@ const Animations = (() => {
     initImpactSection();
     initStackCards();
     initDashboardWaves();
+    initDashboardWaveCap();
   }
 
   return { init, scrollTo, animateNumber, fadeSwap, runOnScroll };

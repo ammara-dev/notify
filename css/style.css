@@ -244,6 +244,18 @@ html.has-custom-cursor * {
   height: 18px;
   margin: -9px 0 0 -9px; /* center the dot on the tracked point */
   border-radius: 50%;
-  background-color: #d9a94e; /* gold — secondary/accent brand color */
+  background-color: #d9a94e; /* gold — secondary/accent brand color, default over dark backgrounds */
+  transition: background-color 250ms ease; /* smooth color swap, no flicker, when crossing into/out of a light section */
+}
+
+/* main.js (initCursorThemeSwitch) adds/removes this on #custom-cursor
+   itself — never on the dot directly — while a data-cursor-theme="light"
+   section (e.g. #dashboard's gold background) occupies the viewport, so
+   the dot flips to solid ink for contrast instead of nearly disappearing
+   against a background close to its own default gold. Only background-color
+   changes here — size, shape, and every other cursor behavior are
+   untouched. */
+#custom-cursor.on-light .custom-cursor-dot {
+  background-color: #0b0b0a; /* ink */
 }
 
