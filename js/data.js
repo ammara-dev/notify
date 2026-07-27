@@ -163,6 +163,10 @@ const Data = (() => {
       q: "Which courses show up on the dashboard?",
       a: "Any course on your LMS enrollment — the widgets, timeline, and feed are all built to reflect whatever's on your current semester's course list.",
     },
+    {
+      q: "Does Notify work on my phone?",
+      a: "Yes — every section, from the deadline timeline to the notification feed, is built mobile-first and fully responsive. There's no separate app to install.",
+    },
   ];
 
   return {
