@@ -800,6 +800,158 @@ const Animations = (() => {
     });
   }
 
+  // ---------- Dashboard heading: hand-drawn highlight on "semester" ----------
+  //
+  // Studied (not copied) from a hover-triggered reference that sketches an
+  // SVG ring around a link on mouseenter: measure the target's real
+  // rendered box, build/position an SVG to match exactly, then reveal a
+  // stroke via getTotalLength() + dasharray/dashoffset. Adapted two ways:
+  // triggered once on scroll instead of on hover (this heading doesn't
+  // have a hover moment to hang the effect on), and re-measured on font-
+  // settle and window resize rather than once right before a hover fires —
+  // a hover always measures at the exact moment it's needed, but a
+  // scroll-triggered effect has to stay correct across whatever layout
+  // changes happen between page load and the moment it's actually shown.
+  const HIGHLIGHT_PAD_X = 16;
+  const HIGHLIGHT_PAD_Y = 12;
+
+  // Catmull-Rom-to-Bezier: a curve through a set of points with continuous
+  // tangents at each one (no cusps), so the loop reads as one sketched
+  // pass rather than a faceted polygon.
+  function catmullRomToBezierPath(points, closed) {
+    const n = points.length;
+    const at = (i) => (closed ? points[((i % n) + n) % n] : points[Math.max(0, Math.min(n - 1, i))]);
+    let d = `M ${points[0].x},${points[0].y} `;
+    const segments = closed ? n : n - 1;
+    for (let i = 0; i < segments; i++) {
+      const p0 = at(i - 1);
+      const p1 = at(i);
+      const p2 = at(i + 1);
+      const p3 = at(i + 2);
+      const cp1x = p1.x + (p2.x - p0.x) / 6;
+      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp2x = p2.x - (p3.x - p1.x) / 6;
+      const cp2y = p2.y - (p3.y - p1.y) / 6;
+      d += `C ${cp1x},${cp1y} ${cp2x},${cp2y} ${p2.x},${p2.y} `;
+    }
+    if (closed) d += "Z";
+    return d;
+  }
+
+  // Wide, uneven per-point radius multipliers (as low as 0.62x, as high as
+  // 1.32x, no simple alternating pattern) so the smoothed result reads as
+  // a genuine imperfect hand sketch rather than a wobbly-but-still-round
+  // ellipse — scaled to whatever box (w, h) the caller measured, so the
+  // ring's proportions always match the word's actual current shape.
+  function buildHighlightPath(w, h) {
+    const cx = w / 2;
+    const cy = h / 2;
+    const rx = w / 2;
+    const ry = h / 2;
+    const wobble = [0.85, 1.12, 0.68, 1.28, 0.92, 0.75, 1.2, 0.88, 1.32, 0.7, 1.05, 0.8, 1.15, 0.62];
+    const points = wobble.map((f, i) => {
+      const a = (i / wobble.length) * Math.PI * 2;
+      return { x: cx + Math.cos(a) * rx * f, y: cy + Math.sin(a) * ry * f };
+    });
+    return catmullRomToBezierPath(points, true);
+  }
+
+  function initHeadingHighlight() {
+    if (typeof gsap === "undefined") return;
+
+    const word = document.getElementById("dash-highlight-word");
+    if (!word) return;
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.position = "absolute";
+    svg.style.pointerEvents = "none";
+    svg.style.overflow = "visible";
+    const group = document.createElementNS(svgNS, "g");
+    svg.appendChild(group);
+    word.appendChild(svg);
+
+    const path = document.createElementNS(svgNS, "path");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "#0B0B0A");
+    path.setAttribute("stroke-width", "3");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    group.appendChild(path);
+    gsap.set(group, { transformOrigin: "50% 50%" });
+
+    let started = false;
+
+    // Re-measures the word and rebuilds the ring to match exactly — run
+    // once at load, again once webfonts settle (the initial measurement
+    // may still be against a fallback font), and again on every resize,
+    // so the ring always hugs the word's *actual* current rendered box
+    // instead of a fixed guess. This never shifts layout (the svg is
+    // absolutely positioned, out of flow) and never flickers: before the
+    // draw-in has started, it silently reshapes the still-fully-hidden
+    // path; afterward, dasharray/dashoffset are left alone (dashoffset:0
+    // still means "fully shown" regardless of the path's exact length),
+    // so only the geometry updates, never the visibility.
+    function layout() {
+      const w = word.offsetWidth;
+      const h = word.offsetHeight;
+      if (!w || !h) return;
+
+      const boxW = w + HIGHLIGHT_PAD_X * 2;
+      const boxH = h + HIGHLIGHT_PAD_Y * 2;
+      svg.setAttribute("viewBox", `0 0 ${boxW} ${boxH}`);
+      svg.style.width = boxW + "px";
+      svg.style.height = boxH + "px";
+      svg.style.left = -HIGHLIGHT_PAD_X + "px";
+      svg.style.top = -HIGHLIGHT_PAD_Y + "px";
+
+      path.setAttribute("d", buildHighlightPath(boxW, boxH));
+      if (!started) {
+        const length = path.getTotalLength();
+        gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
+      }
+    }
+
+    layout();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(layout, 150);
+    });
+
+    // Draw-in: one shot, the first time the heading nears the viewport —
+    // runOnScroll's ScrollTrigger is `once: true` internally, so this never
+    // re-triggers on a later scroll back into view. A gentle ease (not
+    // linear) so the stroke reads as a hand slowing into the first point
+    // and out of the last, like someone actually sketching it.
+    runOnScroll(
+      word,
+      () => {
+        started = true;
+        gsap.to(path, {
+          strokeDashoffset: 0,
+          duration: 1.8,
+          ease: "power1.inOut",
+          onComplete: () => {
+            // Only once the line is fully drawn: a small symmetric
+            // scale/rotate wobble around the ring's own center, subtle
+            // enough to read as "quietly alive" rather than compete with
+            // the drawing that just finished.
+            gsap.fromTo(
+              group,
+              { rotation: -0.6, scale: 0.99 },
+              { rotation: 0.6, scale: 1.01, duration: 4.5, ease: "sine.inOut", yoyo: true, repeat: -1 }
+            );
+          },
+        });
+      },
+      "top 90%"
+    );
+  }
+
   function init() {
     initLenis();
     initHero();
@@ -807,6 +959,7 @@ const Animations = (() => {
     initImpactSection();
     initStackCards();
     initDashboardWaves();
+    initHeadingHighlight();
   }
 
   return { init, scrollTo, animateNumber, fadeSwap, runOnScroll };
