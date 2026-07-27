@@ -136,10 +136,10 @@ const Data = (() => {
   ];
 
   const PROGRESS_STATS = [
-    { id: "assignmentsCompleted", label: "Assignments Completed", value: 82, color: "gold" },
-    { id: "pendingSubmissions", label: "Pending Submissions", value: 18, color: "rust" },
-    { id: "quizParticipation", label: "Quiz Participation", value: 91, color: "teal" },
-    { id: "attendance", label: "Attendance", value: 87, color: "sage" },
+    { id: "assignmentsCompleted", label: "Assignments Completed", value: 82, icon: "file-check", color: "gold", description: "Submitted and graded out of everything assigned this semester." },
+    { id: "pendingSubmissions", label: "Pending Submissions", value: 18, icon: "clock", color: "rust", description: "Still open — assignments and quizzes waiting on you." },
+    { id: "quizParticipation", label: "Quiz Participation", value: 91, icon: "zap", color: "teal", description: "Quizzes attempted out of everything scheduled so far." },
+    { id: "attendance", label: "Attendance", value: 87, icon: "calendar-check", color: "sage", description: "Sessions marked present across all your enrolled courses." },
   ];
 
   const FAQS = [
