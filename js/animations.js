@@ -800,6 +800,99 @@ const Animations = (() => {
     });
   }
 
+  // ---------- Dashboard stat cards: hover-responsive arc/fan ----------
+  //
+  // Studied (not copied) from a CSS offset-path demo that arranges cards
+  // along a circle and, on hover, nudges the hovered one forward while its
+  // neighbors shift further along the arc (shift shrinking with distance)
+  // to make room — preserving the curve instead of just shoving cards
+  // aside in a straight line. Recreated with plain transforms instead of
+  // offset-path/sibling-index() (neither reliably supported outside one
+  // browser): every card's transform-origin is pushed straight down by
+  // FAN_RADIUS, then each is rotated by its own resting angle. Rotating
+  // around that shared distant point is what fans out cards that all
+  // start at the identical base position — the same reason a real hand of
+  // cards fans out from one pivot at the bottom.
+  //
+  // The reference caps its shift falloff at 3 neighbors each side because
+  // it has 7 cards; with only 6 here, capping at 3 left the 2 farthest
+  // cards on the far side completely untouched, reading as a cluster-gap-
+  // cluster split rather than one continuous spread. Scaling the shift by
+  // (cards.length - distance) for every other card instead gives every
+  // card a falloff proportional to its distance from the hovered one, with
+  // no hard cutoff.
+  //
+  // Only active at lg: and up (FAN_MIN_WIDTH matches the breakpoint
+  // js/main.js's renderDashboard uses for the .fan-card layout classes);
+  // below that these are normal grid items and card-hover's plain CSS
+  // lift-on-hover is all that applies. A matchMedia listener flips the
+  // fan on/off live if the viewport crosses that width, rather than only
+  // ever checking once at load.
+  const FAN_MIN_WIDTH = "(min-width: 1024px)";
+  const FAN_ARC_SPAN = 26; // total degrees swept from the first card to the last
+  const FAN_RADIUS = 1300; // px below the row the shared pivot sits at
+  const FAN_NEIGHBOR_SHIFT = 1.8; // degrees; multiplied by (cards.length - distance) for every other card
+  const FAN_POP_LIFT = -16; // px the hovered card rises by
+  const FAN_POP_SCALE = 1.05;
+
+  function initDashboardFan() {
+    if (typeof gsap === "undefined") return;
+
+    const cards = Array.from(document.querySelectorAll("#dashboard-grid .fan-card"));
+    if (!cards.length) return;
+
+    const step = cards.length > 1 ? FAN_ARC_SPAN / (cards.length - 1) : 0;
+    const restAngle = (i) => -FAN_ARC_SPAN / 2 + i * step;
+
+    let active = false;
+
+    function applyRest(card, i, animate) {
+      const vars = { rotation: active ? restAngle(i) : 0, xPercent: active ? -50 : 0, y: 0, scale: 1, zIndex: 1 };
+      if (animate) gsap.to(card, { ...vars, duration: 0.55, ease: "power3.out" });
+      else gsap.set(card, vars);
+    }
+
+    function enable() {
+      active = true;
+      cards.forEach((card, i) => {
+        gsap.set(card, { transformOrigin: `50% ${FAN_RADIUS}px` });
+        applyRest(card, i, false);
+      });
+    }
+
+    function disable() {
+      active = false;
+      cards.forEach((card, i) => applyRest(card, i, false));
+    }
+
+    function hoverIn(i) {
+      if (!active) return;
+      cards.forEach((card, j) => {
+        const dist = j - i;
+        if (dist === 0) {
+          gsap.to(card, { y: FAN_POP_LIFT, scale: FAN_POP_SCALE, zIndex: 10, duration: 0.55, ease: "power3.out" });
+        } else {
+          const shift = Math.sign(dist) * (cards.length - Math.abs(dist)) * FAN_NEIGHBOR_SHIFT;
+          gsap.to(card, { rotation: restAngle(j) + shift, zIndex: 2, duration: 0.55, ease: "power3.out" });
+        }
+      });
+    }
+
+    function hoverOut() {
+      if (!active) return;
+      cards.forEach((card, i) => applyRest(card, i, true));
+    }
+
+    cards.forEach((card, i) => {
+      card.addEventListener("pointerenter", () => hoverIn(i));
+      card.addEventListener("pointerleave", hoverOut);
+    });
+
+    const mq = window.matchMedia(FAN_MIN_WIDTH);
+    if (mq.matches) enable();
+    mq.addEventListener("change", (e) => (e.matches ? enable() : disable()));
+  }
+
   // ---------- Dashboard heading: hand-drawn highlight on "semester" ----------
   //
   // Adapted directly from a hover-triggered reference that sketches a
@@ -908,6 +1001,7 @@ const Animations = (() => {
     initImpactSection();
     initStackCards();
     initDashboardWaves();
+    initDashboardFan();
     initHeadingHighlight();
   }
 

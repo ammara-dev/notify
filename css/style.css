@@ -12,6 +12,14 @@ body {
   overflow-x: hidden;
 }
 
+/* Dashboard stat cards' arc/fan (js/animations.js initDashboardFan) rotates
+   and repositions these every hover, at lg: and up — hinting the browser
+   ahead of time keeps that compositor-only, instead of it discovering
+   "this element animates its transform" only on the first hover. */
+#dashboard-grid .fan-card {
+  will-change: transform;
+}
+
 /* Lenis recommended baseline (https://github.com/darkroomengineering/lenis) */
 html.lenis,
 html.lenis body {
