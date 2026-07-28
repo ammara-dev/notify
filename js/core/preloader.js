@@ -325,11 +325,24 @@
         applyProgress();
       }
 
+      // Capped, not an open-ended wait: the native "load" event doesn't
+      // fire until every sub-resource is fully fetched, including the
+      // hero's autoplay video — fine on a fast connection, but on a
+      // slower one that can push "load" out by several extra seconds
+      // *after* the progress bar has already visibly reached ~92%. Left
+      // uncapped, that shows up as the bar reaching most of the way,
+      // stalling for an unpredictable stretch, then suddenly jumping to
+      // 100% and handing off — which reads as the page loading, pausing,
+      // then loading again, rather than one continuous load. Racing it
+      // against a flat timeout keeps the *fast* path (load already
+      // resolved by here almost always, per normal testing) while
+      // guaranteeing a slow media fetch never holds the splash hostage.
       const pageLoaded = new Promise((resolve) => {
         if (document.readyState === "complete") resolve();
         else window.addEventListener("load", resolve, { once: true });
       });
-      await Promise.all([pageLoaded, wait(reduceMotion ? 200 : 550)]);
+      const pageLoadedOrTimeout = Promise.race([pageLoaded, wait(2500)]);
+      await Promise.all([pageLoadedOrTimeout, wait(reduceMotion ? 200 : 550)]);
 
       await gsap.to(progressState, {
         v: 100,
