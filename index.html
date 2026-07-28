@@ -457,9 +457,43 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 
-  <script src="js/preloader.js?v=2"></script>
-  <script src="js/data.js?v=1"></script>
-  <script src="js/animations.js?v=7"></script>
-  <script src="js/main.js?v=2"></script>
+  <!-- Splash screen — runs immediately, independent of everything below. -->
+  <script src="js/core/preloader.js?v=1"></script>
+
+  <!-- Shared namespace objects (Sections/Nav/Cursor/Utils/Animations) must
+       load before any module that attaches onto them. Classic <script>
+       tags share one global scope, so this needs no bundler/import step —
+       see js/core/namespace.js for the full explanation. -->
+  <script src="js/core/namespace.js?v=1"></script>
+  <script src="js/core/dom.js?v=1"></script>
+  <script src="js/core/utils.js?v=1"></script>
+
+  <!-- Mock data (swap for a real API layer later without touching any
+       rendering code — see js/data/index.js). -->
+  <script src="js/data/index.js?v=1"></script>
+
+  <!-- Motion layer: shared primitives first, then each section's own
+       animation module. -->
+  <script src="js/animations/core.js?v=1"></script>
+  <script src="js/animations/impact-transition.js?v=1"></script>
+  <script src="js/animations/stack-cards.js?v=1"></script>
+  <script src="js/animations/dashboard.js?v=1"></script>
+
+  <!-- Site chrome: nav overlay + the custom pointer/cursor system. -->
+  <script src="js/core/nav.js?v=1"></script>
+  <script src="js/core/cursor.js?v=1"></script>
+
+  <!-- One module per page section — each renders its own markup from
+       js/data and wires its own interaction. -->
+  <script src="js/sections/preview.js?v=1"></script>
+  <script src="js/sections/dashboard.js?v=1"></script>
+  <script src="js/sections/deadlines.js?v=1"></script>
+  <script src="js/sections/feed.js?v=1"></script>
+  <script src="js/sections/stats.js?v=1"></script>
+  <script src="js/sections/faq.js?v=1"></script>
+  <script src="js/sections/contact.js?v=1"></script>
+
+  <!-- Entry point: wires everything above together on DOMContentLoaded. -->
+  <script src="js/main.js?v=3"></script>
 </body>
 </html>

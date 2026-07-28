@@ -13,7 +13,7 @@ A single dashboard for Virtual University of Pakistan students that centralizes 
 5. **FAQ** — an accordion answering the obvious "is this official / does it store my login" questions.
 6. **Contact form** — client-side validated, with a simulated success state.
 
-All data is static mock data (`js/data.js`) — there's no backend, no database, and no real VU login is ever requested.
+All data is static mock data (`js/data/index.js`) — there's no backend, no database, and no real VU login is ever requested.
 
 ## Tech stack
 
@@ -28,13 +28,48 @@ No API keys, no server, no database, no localStorage — every reload starts fre
 
 ## File structure
 
+One file per concern, grouped by folder — still zero build step. Classic
+(non-module) `<script>` tags share one global scope, so `js/core/namespace.js`
+declares a handful of empty objects (`Sections`, `Nav`, `Cursor`, `Utils`,
+`Animations`) once, up front, and every other file attaches its public
+functions onto one of those — e.g. `Sections.renderStats = renderStats;` —
+instead of declaring its own globals. `Data` (`js/data/index.js`) is the one
+exception: it's small enough to stay a single file, one IIFE assigned
+straight to its own top-level `const`, same as before this was split up.
+`index.html`'s `<script>` order encodes the only real dependency rule: the
+namespace file first, then anything that reads off `Data`/`Sections`/etc.
+
 ```
-index.html              markup for every section
-css/style.css            plain-CSS overrides outside Tailwind's utility scan (nav morph, hover-fill mobile menu, scrollbar, Lenis baseline)
-js/data.js                all mock data + the activity-type → color/icon/label mapping
-js/preloader.js           splash screen: wordmark + progress bar, then a scale/fade handoff
-js/animations.js          GSAP/ScrollTrigger reveals, Lenis init, number counter, scroll-triggered trigger helper
-js/main.js                renders every section from data.js and wires up all interaction (nav, search/filter/sort, accordion, form validation)
+index.html                     markup for every section
+css/style.css                  plain-CSS overrides outside Tailwind's utility scan (nav morph, hover-fill mobile menu, scrollbar, Lenis baseline)
+
+js/core/
+  preloader.js                 splash screen: wordmark + progress bar, then a scale/fade handoff
+  namespace.js                 declares the shared Sections/Nav/Cursor/Utils/Animations objects
+  dom.js                       $, els (the shared DOM element cache), cacheEls()
+  utils.js                     debounce + date/sort/day-label formatting — Utils.*
+  nav.js                       hamburger nav overlay + Lenis-smoothed in-page anchors — Nav.init()
+  cursor.js                    custom pointer: hero spotlight, trailing dot, light/dark theme swap — Cursor.init()
+
+js/data/
+  index.js                     all mock data + the activity-type → color/icon/label mapping — Data.*
+
+js/animations/
+  core.js                      Lenis init, hero entrance, scroll reveals, animateNumber/runOnScroll — also where Animations.init() lives
+  impact-transition.js         the hero → preview shatter sequence (collision, crack, fall)
+  stack-cards.js                notification preview card peel-away
+  dashboard.js                  wave parallax, stat-deck shuffle, hand-drawn "semester" highlight
+
+js/sections/                  one module per page section — renders its own markup from js/data and wires its own interaction
+  preview.js                    notification-type preview cards
+  dashboard.js                  "at a glance" stat deck
+  deadlines.js                  upcoming deadlines timeline
+  feed.js                       notifications feed + search/filter/sort
+  stats.js                      circular progress statistics
+  faq.js                        FAQ accordion
+  contact.js                    contact form validation + simulated submit
+
+js/main.js                     entry point — cacheEls(), then wires every module above together on DOMContentLoaded
 ```
 
 ## Design system
