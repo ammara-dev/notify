@@ -111,7 +111,7 @@
       <div class="hero-grid absolute inset-0"></div>
     </div>
 
-    <div class="relative w-full flex items-center justify-between gap-10">
+    <div class="relative w-full flex items-start justify-between gap-10">
       <div class="max-w-3xl text-left">
         <div id="hero-heading-wrap" class="reveal relative">
           <h1 id="hero-heading" class="font-display font-semibold text-6xl sm:text-7xl md:text-8xl leading-[1.03] uppercase text-paper">
@@ -151,13 +151,16 @@
            the section's own bottom edge), and there's no equivalent empty
            space there to fill. Native file is portrait (464x688, ~2:3), so
            the frame's own aspect-ratio matches that rather than forcing a
-           landscape crop; kept deliberately compact (w-56/64, not full-
-           bleed) so it reads as an accent next to the heading, not a
-           competing focal point. autoplay+muted+loop+playsinline is the
-           standard silent-background-clip pattern (autoplay is blocked
-           unless muted in every modern browser); aria-hidden since it's
-           purely decorative, not content someone would need announced. -->
-      <div class="hidden md:block reveal shrink-0 w-56 lg:w-64 aspect-[464/688] rounded-2xl overflow-hidden border border-ink-700 shadow-2xl">
+           landscape crop. items-start on the row above (not items-center)
+           plus this frame's own height — sized off its width via the same
+           aspect ratio — is what lines its top edge up with the top of
+           "Never" and its bottom edge up with the bottom of "Deadline!",
+           spanning the heading block rather than floating centered next to
+           it. autoplay+muted+loop+playsinline is the standard silent-
+           background-clip pattern (autoplay is blocked unless muted in
+           every modern browser); aria-hidden since it's purely decorative,
+           not content someone would need announced. -->
+      <div class="hidden md:block reveal shrink-0 w-72 lg:w-96 aspect-[464/688] rounded-2xl overflow-hidden border border-ink-700 shadow-2xl">
         <video class="w-full h-full object-cover" src="assets/videos/final.mp4" autoplay muted loop playsinline aria-hidden="true"></video>
       </div>
     </div>
@@ -463,8 +466,8 @@
     <div class="max-w-2xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">Questions</span>
       <div data-heading-spotlight class="reveal relative">
-        <h2 class="font-display font-semibold text-3xl md:text-5xl mt-3 mb-12">Frequently asked.</h2>
-        <h2 aria-hidden="true" class="heading-spot absolute font-display font-semibold text-3xl md:text-5xl pointer-events-none">Frequently asked.</h2>
+        <h2 class="font-display font-semibold text-3xl md:text-5xl mt-3 mb-12">FAQs</h2>
+        <h2 aria-hidden="true" class="heading-spot absolute font-display font-semibold text-3xl md:text-5xl pointer-events-none">FAQs</h2>
       </div>
       <div id="faq-list" class="reveal border-t border-ink-700"></div>
     </div>
