@@ -1,8 +1,9 @@
 /**
  * Everything about the custom pointer: the shared "spotlight follows
  * cursor" mechanic (used by both the hero background grid and the hero
- * heading highlight), the trailing dot itself, and the light/dark theme
- * swap as the page scrolls over light-background sections.
+ * heading highlight), the trailing dot itself, and its light/dark theme
+ * swap based on whatever surface is actually under the pointer at any
+ * given moment (see initCustomCursor's pointermove handler).
  */
 (function () {
   "use strict";
@@ -135,6 +136,22 @@
         revealed = true;
         cursor.classList.add("is-visible");
       }
+
+      // Context-aware contrast: whatever surface is actually under the
+      // pointer decides the cursor's color, not which section happens to
+      // be scrolled into view. A section-level check alone gets this
+      // wrong wherever a surface sits on top of the opposite background —
+      // a dark stat card floating on the gold dashboard section, or a
+      // solid gold button/pill sitting on the site's default dark
+      // background — so any surface that needs the non-default color
+      // opts in directly with data-cursor-theme="light" or "dark" (see
+      // #dashboard and its stat deck in index.html, and the active
+      // filter pill in js/sections/feed.js). elementFromPoint finds
+      // whatever's actually there; closest() walks up to the nearest
+      // element that's opted in. #custom-cursor has pointer-events:none
+      // (see style.css), so it never hit-tests itself here.
+      const themed = document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-cursor-theme]");
+      cursor.classList.toggle("on-light", themed?.dataset.cursorTheme === "light");
     });
 
     // Pointer leaving the whole viewport (e.g. off the top into the
@@ -146,45 +163,10 @@
     });
   }
 
-  // ---------- Custom cursor: background-aware color ----------
-
-  // Any current or future section opts in to the "light" cursor theme by
-  // adding data-cursor-theme="light" (see #dashboard in index.html) — this
-  // is the only code that needs to exist for that; no per-section wiring.
-  // Toggles a class on the cursor itself rather than recoloring by hit-
-  // testing whatever's directly under the pointer, since every themed
-  // section is full-bleed width — "any part of this section is currently
-  // on screen" is a cheap, reliable stand-in for "what's under the
-  // cursor" via ScrollTrigger, without running elementFromPoint() on every
-  // pointermove. Deliberately "top bottom"/"bottom top" (the section is
-  // visible at all) rather than a narrower centered range: a centered
-  // range exits as soon as the section's own midpoint scrolls past the
-  // viewport's center, which for a section shorter than the viewport
-  // flips the cursor back to gold while its gold background still fills
-  // the entire screen.
-  function initCursorThemeSwitch() {
-    const cursor = document.getElementById("custom-cursor");
-    if (!cursor || typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") return;
-    gsap.registerPlugin(ScrollTrigger);
-
-    document.querySelectorAll('[data-cursor-theme="light"]').forEach((section) => {
-      ScrollTrigger.create({
-        trigger: section,
-        start: "top bottom",
-        end: "bottom top",
-        onEnter: () => cursor.classList.add("on-light"),
-        onEnterBack: () => cursor.classList.add("on-light"),
-        onLeave: () => cursor.classList.remove("on-light"),
-        onLeaveBack: () => cursor.classList.remove("on-light"),
-      });
-    });
-  }
-
   function init() {
     initHeroGrid();
     initHeroHeadingSpotlight();
     initCustomCursor();
-    initCursorThemeSwitch();
   }
 
   Cursor.init = init;

@@ -276,23 +276,28 @@
       </svg></span>, at a glance.</h2>
       <p class="reveal text-ink/70 mb-12 max-w-xl">Six numbers that summarize where things stand right now, across every course.</p>
       <!-- Stat "deck": one stat fully visible/readable at a time, the rest
-           tilted and stacked behind it — see js/animations.js
-           (initDashboardStack) for the shuffle logic and js/main.js
-           (renderDashboard) for the .stat-card markup. Every card is
-           position:absolute inset-0 (all stacked at the exact same spot),
-           so the container needs an explicit size up front — sized here
-           for a position badge + icon + number + title + one-line
-           description per card — rather than sizing itself from in-flow
-           content. Works
-           the same at every breakpoint (no lg: gating needed), unlike the
-           arc/fan this replaced, which only had room to work on wide
-           screens. reveal sits on this outer wrapper, not the individual
-           .stat-card elements — the whole deck (plus the prev/next
-           controls) fades up as one unit alongside the eyebrow/heading/
-           paragraph above it, same as every other .reveal-section; the
-           per-card rotation/active-content opacity below is a completely
-           separate concern owned by initDashboardStack. -->
-      <div class="reveal flex flex-col items-center">
+           tilted and stacked behind it — see js/animations/dashboard.js
+           (initDashboardStack) for the shuffle logic and
+           js/sections/dashboard.js (renderDashboard) for the .stat-card
+           markup. Every card is position:absolute inset-0 (all stacked at
+           the exact same spot), so the container needs an explicit size
+           up front — sized here for a position badge + icon + number +
+           title + one-line description per card — rather than sizing
+           itself from in-flow content. Works the same at every breakpoint
+           (no lg: gating needed), unlike the arc/fan this replaced, which
+           only had room to work on wide screens. reveal sits on this
+           outer wrapper, not the individual .stat-card elements — the
+           whole deck (plus the prev/next controls) fades up as one unit
+           alongside the eyebrow/heading/paragraph above it, same as every
+           other .reveal-section; the per-card rotation/active-content
+           opacity below is a completely separate concern owned by
+           initDashboardStack. data-cursor-theme="dark" overrides the
+           section's own data-cursor-theme="light" (see js/core/cursor.js)
+           — the deck's cards and controls are dark surfaces floating on
+           the section's gold background, so the cursor needs to stay
+           gold here rather than inheriting the section's "light" theme
+           and flipping to ink, which would nearly disappear against them. -->
+      <div class="reveal flex flex-col items-center" data-cursor-theme="dark">
         <div id="dashboard-stack" class="relative w-full max-w-sm h-[340px] md:h-[380px]"></div>
         <div class="flex items-center gap-5 mt-7">
           <button id="stack-prev" type="button" aria-label="Previous stat" class="w-11 h-11 rounded-full bg-ink-800 border border-ink-700 hover:border-gold transition-colors flex items-center justify-center">
@@ -405,7 +410,7 @@
           <textarea id="contact-message" name="message" rows="4" class="field-input resize-none" placeholder="What's on your mind?"></textarea>
           <p class="contact-error hidden text-xs text-rust-400 mt-1.5" data-for="message"></p>
         </label>
-        <button type="submit" class="btn-primary">
+        <button type="submit" class="btn-primary" data-cursor-theme="light">
           Send Message
           <i data-lucide="send" class="w-4 h-4"></i>
         </button>
@@ -498,6 +503,7 @@
   <script src="js/animations/stack-cards.js?v=1"></script>
   <script src="js/animations/dashboard.js?v=1"></script>
   <script src="js/animations/deadlines.js?v=1"></script>
+  <script src="js/animations/stats.js?v=1"></script>
 
   <!-- Site chrome: nav overlay + the custom pointer/cursor system. -->
   <script src="js/core/nav.js?v=1"></script>

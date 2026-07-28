@@ -187,6 +187,7 @@
     if (!word || !svg || !path) return;
 
     let started = false;
+    let pathLength = 0;
 
     // Resizes/positions the svg box around the word's current measured
     // size — the fixed path inside just stretches to fill it, via
@@ -212,8 +213,8 @@
       svg.style.top = -HIGHLIGHT_PAD_Y + "px";
 
       if (!started) {
-        const length = path.getTotalLength();
-        gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
+        pathLength = path.getTotalLength();
+        gsap.set(path, { strokeDasharray: pathLength, strokeDashoffset: pathLength });
       }
     }
 
@@ -245,15 +246,16 @@
           duration: 1.8,
           ease: "power1.inOut",
           onComplete: () => {
-            // Only once the line is fully drawn: a small symmetric
-            // scale/rotate wobble, subtle enough to read as "quietly
-            // alive" rather than compete with the drawing that just
-            // finished.
-            gsap.fromTo(
-              path,
-              { rotation: -0.6, scale: 0.99 },
-              { rotation: 0.6, scale: 1.01, duration: 4.5, ease: "sine.inOut", yoyo: true, repeat: -1 }
-            );
+            // The one-time draw-in only ever plays once (gated above by
+            // runOnScroll), but the circle shouldn't just sit static once
+            // it's there — this keeps it "alive" by continuously
+            // re-tracing the last stretch of the stroke: a brief partial
+            // retreat and redraw, on a loop, forever. Small enough a
+            // fraction of the path (9%) that the circle always still
+            // reads as complete, not a full unravel-and-redraw.
+            gsap.timeline({ repeat: -1, repeatDelay: 1.6 })
+              .to(path, { strokeDashoffset: pathLength * 0.09, duration: 0.85, ease: "sine.inOut" })
+              .to(path, { strokeDashoffset: 0, duration: 0.85, ease: "sine.inOut" });
           },
         });
       },

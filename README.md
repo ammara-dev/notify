@@ -60,6 +60,7 @@ js/animations/
   stack-cards.js                notification preview card peel-away
   dashboard.js                  wave parallax, stat-deck shuffle, hand-drawn "semester" highlight
   deadlines.js                   full-screen deadline slides: blur/fade crossfade + synced progress rail
+  stats.js                       scroll-gated circular progress ring fill + count-up
 
 js/sections/                  one module per page section — renders its own markup from js/data and wires its own interaction
   preview.js                    notification-type preview cards

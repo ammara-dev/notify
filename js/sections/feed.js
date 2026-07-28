@@ -40,6 +40,10 @@
       btn.classList.toggle("border-gold", active);
       btn.classList.toggle("text-ink", active);
       btn.classList.toggle("text-paper-muted", !active);
+      // Matches the solid gold fill above: keeps the custom cursor
+      // readable (see js/core/cursor.js) while it's over this pill.
+      if (active) btn.dataset.cursorTheme = "light";
+      else delete btn.dataset.cursorTheme;
     });
   }
 

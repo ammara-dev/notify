@@ -1,4 +1,8 @@
-/** Circular progress statistics (section id="stats"). */
+/**
+ * Circular progress statistics (section id="stats") — static markup
+ * only. The scroll-gated fill/count-up animation lives in
+ * js/animations/stats.js (initStatsRings).
+ */
 (function () {
   "use strict";
 
@@ -27,26 +31,6 @@
         <p class="text-paper-muted text-sm mt-1.5 max-w-[15rem]">${s.description}</p>
       </div>
     `).join("");
-
-    els.statsGrid.querySelectorAll(".reveal").forEach((wrap, i) => {
-      const circle = wrap.querySelector(".progress-ring");
-      const valueEl = wrap.querySelector(".progress-value");
-      const target = parseFloat(circle.dataset.target);
-      const offsetTarget = C - (C * target) / 100;
-
-      Animations.runOnScroll(wrap, () => {
-        // Slight per-card stagger so the ring fills read as a cascade
-        // across the row instead of four identical rings firing at once.
-        const delay = i * 0.12;
-        if (typeof gsap !== "undefined") {
-          gsap.to(circle, { strokeDashoffset: offsetTarget, duration: 1.6, delay, ease: "power3.out" });
-          gsap.delayedCall(delay, () => Animations.animateNumber(valueEl, target, 0, 1.3, "%"));
-        } else {
-          circle.style.strokeDashoffset = offsetTarget;
-          Animations.animateNumber(valueEl, target, 0, 1.3, "%");
-        }
-      });
-    });
   }
 
   Sections.renderStats = renderStats;

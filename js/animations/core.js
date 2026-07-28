@@ -140,13 +140,28 @@
   function init() {
     initLenis();
     initHero();
-    initScrollReveals();
+
+    // Everything below this point creates ScrollTriggers whose start/end
+    // math depends on the page's *final* layout. initStackCards() and
+    // initDeadlinesSlides() are what set #stack-track's and
+    // #deadlines-track's real scroll-driven heights (both start out
+    // heightless — see their own files) — so they have to run, and finish
+    // stretching the page to its true length, before anything below them
+    // (initScrollReveals, initStatsRings) measures where its own trigger
+    // sits relative to the viewport. Get this order wrong and a trigger
+    // below those two tracks can compute itself as already in range and
+    // fire immediately instead of waiting for the user to actually scroll
+    // there — which is exactly what used to happen to the stats rings.
     Animations.initImpactSection();
     Animations.initStackCards();
     Animations.initDashboardWaves();
     Animations.initDashboardStack();
     Animations.initHeadingHighlight();
     Animations.initDeadlinesSlides();
+
+    // Page layout is final from here on.
+    initScrollReveals();
+    Animations.initStatsRings();
   }
 
   Object.assign(Animations, { init, scrollTo, animateNumber, fadeSwap, runOnScroll });
