@@ -307,13 +307,32 @@
     </div>
   </section>
 
-  <!-- UPCOMING DEADLINES TIMELINE -->
-  <section id="deadlines" class="reveal-section section-pad border-t border-ink-700">
-    <div class="max-w-3xl mx-auto">
-      <span class="reveal text-gold text-sm uppercase tracking-widest">What's next</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Upcoming deadlines.</h2>
-      <p class="reveal text-paper-muted mb-12">Every assignment, quiz, fee due date, and exam on the horizon — nearest first.</p>
-      <div id="timeline-list" class="relative"></div>
+  <!-- UPCOMING DEADLINES: full-screen scroll-driven storytelling — one
+       deadline per pinned slide, crossfading in/out (blur + opacity) as
+       the user scrolls, with a color-coded progress rail on the left
+       synced to scroll position. See js/animations/deadlines.js
+       (initDeadlinesSlides) for the scrubbed timeline and
+       js/sections/deadlines.js (renderTimeline) for the slide/rail
+       markup. Structured the same way as #preview above: a normal
+       in-flow intro (.reveal-section fade), then a separate tall
+       track + sticky stage below it. -->
+  <section id="deadlines" class="relative bg-ink border-t border-ink-700">
+    <div class="reveal-section section-pad pb-10 md:pb-12">
+      <div class="max-w-3xl mx-auto">
+        <span class="reveal text-gold text-sm uppercase tracking-widest">What's next</span>
+        <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Upcoming deadlines.</h2>
+        <p class="reveal text-paper-muted">Every assignment, quiz, fee due date, and exam on the horizon — nearest first. Scroll to move through them one at a time.</p>
+      </div>
+    </div>
+    <div id="deadlines-track" class="relative">
+      <div id="deadlines-stage" class="sticky top-0 h-screen overflow-hidden flex items-stretch gap-8 md:gap-14 px-6 md:px-12 lg:px-20">
+        <div id="deadlines-rail" class="relative w-8 md:w-12 shrink-0 flex justify-center" aria-hidden="true">
+          <div class="absolute left-1/2 -translate-x-1/2 top-10 bottom-10 w-px bg-ink-700"></div>
+          <div id="deadlines-rail-fill" class="absolute left-1/2 -translate-x-1/2 top-10 w-px bg-gold" style="height:0%;"></div>
+          <div id="deadlines-rail-dots" class="relative h-full flex flex-col justify-between py-10"></div>
+        </div>
+        <div id="deadlines-slides" class="relative flex-1 h-full"></div>
+      </div>
     </div>
   </section>
 
@@ -478,6 +497,7 @@
   <script src="js/animations/impact-transition.js?v=1"></script>
   <script src="js/animations/stack-cards.js?v=1"></script>
   <script src="js/animations/dashboard.js?v=1"></script>
+  <script src="js/animations/deadlines.js?v=1"></script>
 
   <!-- Site chrome: nav overlay + the custom pointer/cursor system. -->
   <script src="js/core/nav.js?v=1"></script>

@@ -146,6 +146,7 @@
     Animations.initDashboardWaves();
     Animations.initDashboardStack();
     Animations.initHeadingHighlight();
+    Animations.initDeadlinesSlides();
   }
 
   Object.assign(Animations, { init, scrollTo, animateNumber, fadeSwap, runOnScroll });

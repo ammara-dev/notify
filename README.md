@@ -7,7 +7,7 @@ A single dashboard for Virtual University of Pakistan students that centralizes 
 ## What it does
 
 1. **Dashboard overview** — six widgets (assignments, quizzes, notices, pending/completed tasks, results) with counters that animate in as you scroll.
-2. **Upcoming deadlines timeline** — every assignment, quiz, fee due date, and exam ahead, nearest first, color-coded by type.
+2. **Upcoming deadlines** — a full-screen, scroll-driven sequence: one deadline per pinned slide, crossfading in as you scroll, nearest first, with a color-coded progress rail on the left tracking where you are.
 3. **Notifications feed** — a searchable, filterable, sortable log of recent LMS activity.
 4. **Statistics** — circular progress rings for assignment completion, pending submissions, quiz participation, and attendance.
 5. **FAQ** — an accordion answering the obvious "is this official / does it store my login" questions.
@@ -59,6 +59,7 @@ js/animations/
   impact-transition.js         the hero → preview shatter sequence (collision, crack, fall)
   stack-cards.js                notification preview card peel-away
   dashboard.js                  wave parallax, stat-deck shuffle, hand-drawn "semester" highlight
+  deadlines.js                   full-screen deadline slides: blur/fade crossfade + synced progress rail
 
 js/sections/                  one module per page section — renders its own markup from js/data and wires its own interaction
   preview.js                    notification-type preview cards

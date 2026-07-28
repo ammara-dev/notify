@@ -15,7 +15,6 @@ function cacheEls() {
 
     stackCards: $("#stack-cards"),
     dashboardStack: $("#dashboard-stack"),
-    timelineList: $("#timeline-list"),
 
     notifSearch: $("#notif-search"),
     notifSort: $("#notif-sort"),
