@@ -430,10 +430,20 @@
         </div>
       </div>
     </div>
-    <div class="max-w-6xl mx-auto mt-12 pt-8 border-t border-ink-700 flex flex-col sm:flex-row items-center justify-between gap-4">
-      <p class="text-xs text-paper-muted/60">Notify — built for the Code With Affaq Coding Challenge #1.</p>
-      <p class="text-xs text-paper-muted/60 flex items-center gap-2"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i> No backend. No tracking. Mock data only.</p>
-    </div>
+
+    <!-- Giant decorative wordmark — purely visual (the accessible "Notify"
+         name already lives in the logo above), so it's hidden from a11y
+         tree and never intercepts clicks/selection. Sized with clamp() so
+         it always spans the footer width without wrapping, and clipped to
+         a top-lit gradient (bright edge fading into the background) rather
+         than a flat fill, so it reads as a subtle watermark instead of
+         a solid block of text. leading-none + negative margin pulls the
+         glyphs' natural bottom whitespace out so the word sits flush
+         against the footer's bottom edge instead of floating with a gap
+         under it. -->
+    <p aria-hidden="true" class="select-none pointer-events-none mt-16 -mb-8 md:-mb-14 w-full overflow-hidden whitespace-nowrap text-center font-display font-bold leading-none tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-paper/25 via-paper/5 to-transparent" style="font-size:clamp(6rem, 24vw, 22rem);">
+      Notify
+    </p>
   </footer>
 
   <!-- Custom cursor: decorative only, so it's aria-hidden and pointer-events
