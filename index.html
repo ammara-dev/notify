@@ -47,7 +47,6 @@
     .btn-primary { @apply inline-flex items-center justify-center gap-2 bg-gold text-ink font-semibold px-7 py-3.5 rounded-full hover:bg-gold-400 transition-colors; }
     .btn-secondary { @apply inline-flex items-center justify-center gap-2 bg-ink-800 border border-ink-700 hover:border-gold text-paper font-semibold px-7 py-3.5 rounded-full transition-colors; }
     .badge { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap; }
-    .filter-pill { @apply text-paper-muted; }
   </style>
   <link rel="stylesheet" href="css/style.css?v=5" />
 </head>
@@ -224,14 +223,14 @@
        GSAP's pin inserts its own spacer to reserve that scroll distance,
        so it no longer needs an explicit height itself. -->
   <section id="preview" class="relative bg-ink">
-    <div class="reveal-section section-pad pb-10 md:pb-12">
+    <div class="reveal-section section-pad pb-6 md:pb-8">
       <div class="max-w-6xl mx-auto">
         <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mb-4">Five kinds of updates. One feed.</h2>
         <p class="reveal text-paper-muted max-w-xl">Every notification on your LMS falls into one of these — color-coded so you can tell what matters at a glance.</p>
       </div>
     </div>
     <div id="stack-track" class="relative">
-      <div id="stack-stage" class="h-screen flex items-center justify-center px-6 md:px-12 lg:px-20">
+      <div id="stack-stage" class="h-screen flex items-center justify-center pb-[30vh] md:pb-[46vh] px-6 md:px-12 lg:px-20">
         <!-- Fixed height (not content-driven) is required here: every card
              is absolutely positioned to fill this box exactly, so they sit
              pixel-aligned in the "stacked perfectly on top of each other"
@@ -351,8 +350,8 @@
        track + GSAP-pinned stage below it (`pin: true`, not CSS
        `position: sticky` — see the comment on #impact-stage for why). -->
   <section id="deadlines" class="relative bg-ink border-t border-ink-700">
-    <div class="reveal-section section-pad pb-10 md:pb-12">
-      <div class="max-w-3xl mx-auto">
+    <div class="reveal-section section-pad lg:px-20 pb-6 md:pb-8">
+      <div class="max-w-3xl">
         <span class="reveal text-gold text-sm uppercase tracking-widest">What's next</span>
         <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Upcoming deadlines.</h2>
         <p class="reveal text-paper-muted">Every assignment, quiz, fee due date, and exam on the horizon — nearest first. Scroll to move through them one at a time.</p>
@@ -537,22 +536,22 @@
 
   <!-- Motion layer: shared primitives first, then each section's own
        animation module. -->
-  <script src="js/animations/core.js?v=2"></script>
+  <script src="js/animations/core.js?v=3"></script>
   <script src="js/animations/impact-transition.js?v=2"></script>
   <script src="js/animations/stack-cards.js?v=2"></script>
-  <script src="js/animations/dashboard.js?v=2"></script>
+  <script src="js/animations/dashboard.js?v=3"></script>
   <script src="js/animations/deadlines.js?v=2"></script>
   <script src="js/animations/stats.js?v=1"></script>
 
   <!-- Site chrome: nav overlay + the custom pointer/cursor system. -->
-  <script src="js/core/nav.js?v=2"></script>
+  <script src="js/core/nav.js?v=3"></script>
   <script src="js/core/cursor.js?v=2"></script>
 
   <!-- One module per page section — each renders its own markup from
        js/data and wires its own interaction. -->
   <script src="js/sections/preview.js?v=1"></script>
   <script src="js/sections/dashboard.js?v=1"></script>
-  <script src="js/sections/deadlines.js?v=1"></script>
+  <script src="js/sections/deadlines.js?v=2"></script>
   <script src="js/sections/feed.js?v=2"></script>
   <script src="js/sections/stats.js?v=2"></script>
   <script src="js/sections/faq.js?v=2"></script>

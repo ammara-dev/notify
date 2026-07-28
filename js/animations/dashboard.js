@@ -248,14 +248,18 @@
           onComplete: () => {
             // The one-time draw-in only ever plays once (gated above by
             // runOnScroll), but the circle shouldn't just sit static once
-            // it's there — this keeps it "alive" by continuously
-            // re-tracing the last stretch of the stroke: a brief partial
-            // retreat and redraw, on a loop, forever. Small enough a
-            // fraction of the path (9%) that the circle always still
-            // reads as complete, not a full unravel-and-redraw.
-            gsap.timeline({ repeat: -1, repeatDelay: 1.6 })
-              .to(path, { strokeDashoffset: pathLength * 0.09, duration: 0.85, ease: "sine.inOut" })
-              .to(path, { strokeDashoffset: 0, duration: 0.85, ease: "sine.inOut" });
+            // it's there — this keeps it "alive" with a full erase/redraw
+            // yoyo loop over the *entire* path (not just a fragment of it),
+            // so it reads as one continuous hand-drawn loop with no jump
+            // cut or partial-redraw flicker.
+            gsap.to(path, {
+              strokeDashoffset: pathLength,
+              duration: 1.4,
+              ease: "sine.inOut",
+              repeat: -1,
+              yoyo: true,
+              repeatDelay: 1.2,
+            });
           },
         });
       },

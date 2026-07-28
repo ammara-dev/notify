@@ -150,6 +150,7 @@
     // function's own comment for why).
     initScrollSmoother();
     initHero();
+    Nav.initLogoAutoHide();
 
     // Everything below this point creates ScrollTriggers whose start/end
     // math depends on the page's *final* layout. initStackCards() and

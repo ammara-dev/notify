@@ -20,8 +20,8 @@
       const meta = Data.DEADLINE_TYPES[d.type];
       const dayNumber = Math.abs(d.daysLeft);
       return `
-      <div class="deadline-slide absolute inset-0 flex items-center">
-        <span class="hidden md:block absolute right-0 top-1/2 -translate-y-1/2 font-display font-bold text-${meta.color} leading-none select-none pointer-events-none" style="font-size:clamp(8rem, 26vw, 22rem); opacity:0.08;" aria-hidden="true">${d.daysLeft === 0 ? "•" : dayNumber}</span>
+      <div class="deadline-slide absolute inset-0 flex items-center pb-[30vh] md:pb-[46vh]">
+        <span class="hidden xl:block absolute right-0 top-1/2 -translate-y-1/2 font-display font-bold text-${meta.color} leading-none select-none pointer-events-none" style="font-size:clamp(6rem, 14vw, 12rem); opacity:0.08;" aria-hidden="true">${d.daysLeft === 0 ? "" : dayNumber}</span>
         <div class="relative z-10 max-w-2xl">
           <div class="flex items-center gap-3 mb-6">
             <span class="badge bg-${meta.color}/10 text-${meta.color}-400">${meta.label}</span>
