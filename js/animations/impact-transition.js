@@ -68,11 +68,12 @@
 
     const section = document.getElementById("impact");
     const stage = document.getElementById("impact-stage");
+    const shakeLayer = document.getElementById("impact-shake");
     const heading = document.getElementById("impact-heading");
     const left = document.getElementById("impact-left");
     const right = document.getElementById("impact-right");
     const ring = document.getElementById("impact-ring");
-    if (!section || !stage || !heading || !left || !right) return;
+    if (!section || !stage || !shakeLayer || !heading || !left || !right) return;
 
     // Measured, not a guessed vw percentage — a fixed vw offset either
     // wastes scroll range on excess margin or isn't quite enough to clear
@@ -89,7 +90,12 @@
     const xLeftStart = -(leftRest.right + OFF_SCREEN_MARGIN);
     const xRightStart = window.innerWidth - rightRest.left + OFF_SCREEN_MARGIN;
 
-    const shatter = buildShatterLayer(heading, stage);
+    // Appended to the shake wrapper, not #impact-stage directly — same
+    // reasoning as fireImpactBurst()'s shake target below, so the shards
+    // shake along with the ring/heading instead of sitting inertly behind
+    // them. It's absolute inset-0 inside stage, so its rect (used for the
+    // shatter layer's own position math) is identical to stage's own.
+    const shatter = buildShatterLayer(heading, shakeLayer);
 
     gsap.set(left, { x: xLeftStart, opacity: 0 });
     gsap.set(right, { x: xRightStart, opacity: 0 });
@@ -216,19 +222,19 @@
    * starting fully assembled instead of scattered.
    * Positioned to exactly overlay #impact-heading's own resting bounding
    * box (measured by the caller before Phase 1 moves anything), in
-   * coordinates relative to #impact-stage since that's the shatter layer's
-   * containing block.
+   * coordinates relative to `container` (the shake wrapper, #impact-shake)
+   * since that's the shatter layer's containing block.
    */
-  function buildShatterLayer(heading, stage) {
+  function buildShatterLayer(heading, container) {
     const headingRect = heading.getBoundingClientRect();
-    const stageRect = stage.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
 
     const layer = document.createElement("div");
     layer.id = "impact-shatter";
     layer.setAttribute("aria-hidden", "true");
     layer.style.position = "absolute";
-    layer.style.left = headingRect.left - stageRect.left + "px";
-    layer.style.top = headingRect.top - stageRect.top + "px";
+    layer.style.left = headingRect.left - containerRect.left + "px";
+    layer.style.top = headingRect.top - containerRect.top + "px";
     layer.style.width = headingRect.width + "px";
     layer.style.height = headingRect.height + "px";
     layer.style.zIndex = "10";
@@ -274,7 +280,7 @@
       def.sizeFactor = def.area / avgArea; // ~1 for an average-sized shard
     });
 
-    stage.appendChild(layer);
+    container.appendChild(layer);
     return { layer, shards: shardDefs };
   }
 
@@ -375,20 +381,23 @@
     );
   }
 
+  /**
+   * Fires shake, shockwave ring, and debris all in the same tick — no
+   * flash/whiteout beat anymore. A full-stage opacity flash landed at the
+   * exact instant every other effect here also kicks off (crossfade,
+   * shake, particle spawn all competing for the same frame), and browsers
+   * occasionally mis-paint that specific frame, reading as a brief black
+   * flicker between the collision and the debris becoming visible.
+   * Cutting the flash removes that risk outright and matches the desired
+   * beat anyway: shake fires immediately on collision, directly alongside
+   * the particle burst, nothing held in between.
+   */
   function fireImpactBurst() {
-    const flash = document.getElementById("impact-flash");
     const ring = document.getElementById("impact-ring");
-    const stage = document.getElementById("impact-stage");
+    const shakeLayer = document.getElementById("impact-shake");
     const canvas = document.getElementById("impact-canvas");
 
-    gsap.killTweensOf([flash, ring, stage]);
-
-    if (flash) {
-      gsap.timeline()
-        .set(flash, { opacity: 0 })
-        .to(flash, { opacity: 0.85, duration: 0.06, ease: "power1.in" })
-        .to(flash, { opacity: 0, duration: 0.35, ease: "power2.out" });
-    }
+    gsap.killTweensOf([ring, shakeLayer]);
 
     if (ring) {
       gsap.fromTo(
@@ -399,15 +408,17 @@
     }
 
     // Screen shake: a handful of small, quickly-decaying random offsets on
-    // the pinned stage itself (not the page/body), so the nav above it and
-    // the scrollbar stay put — only the impact zone rattles.
-    if (stage) {
+    // the #impact-shake wrapper (not #impact-stage, which is the pinned
+    // element itself — see the HTML comment on #impact-shake for why that
+    // split matters), so the nav above it and the scrollbar stay put —
+    // only the impact zone rattles.
+    if (shakeLayer) {
       const shake = gsap.timeline();
       const kicks = [
         [-14, 6], [12, -9], [-10, 7], [7, -5], [-4, 3], [2, -1],
       ];
-      kicks.forEach(([x, y]) => shake.to(stage, { x, y, duration: 0.045, ease: "power1.out" }));
-      shake.to(stage, { x: 0, y: 0, duration: 0.08, ease: "power1.out" });
+      kicks.forEach(([x, y]) => shake.to(shakeLayer, { x, y, duration: 0.045, ease: "power1.out" }));
+      shake.to(shakeLayer, { x: 0, y: 0, duration: 0.08, ease: "power1.out" });
     }
 
     if (canvas) {

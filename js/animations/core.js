@@ -145,6 +145,91 @@
     });
   }
 
+  /**
+   * Hand-drawn circular/ellipse highlight around one keyword per major
+   * section heading — first built for "semester" in #dashboard, now
+   * reused identically on every other major heading (any element with
+   * `data-highlight-word`, each holding its own word + inline SVG/path —
+   * see index.html) via the same preserveAspectRatio="none"
+   * stretch-to-fit trick: one fixed hand-drawn path, stretched
+   * non-uniformly to match whatever box that instance's word measures
+   * out to, so the identical path data works regardless of the word's
+   * own width/height. Unlike a hover-triggered reference this is meant
+   * to play on scroll rather than on mouseenter — and unlike a one-shot
+   * reveal, it's meant to *replay* every time the heading re-enters the
+   * viewport (scroll away, then back, and it draws again from scratch)
+   * without ever looping or repeating on its own while just sitting on
+   * screen — so this uses onEnter/onEnterBack instead of runOnScroll's
+   * `once: true`.
+   */
+  const HIGHLIGHT_PAD_X = 25; // matches the reference's `width: w + 50` (25px each side)
+  const HIGHLIGHT_PAD_Y = 20; // matches the reference's `height: h + 40` (20px top/bottom)
+
+  function setupWordHighlight(word) {
+    const svg = word.querySelector("svg");
+    const path = svg ? svg.querySelector("path") : null;
+    if (!svg || !path) return;
+
+    // Resizes/positions the svg box around the word's current measured
+    // size — the fixed path inside just stretches to fill it, via
+    // preserveAspectRatio="none" on the svg itself, so there's no path
+    // geometry to rebuild here, only the box. Run once at load, again once
+    // webfonts settle (the very first measurement may still be against a
+    // fallback font), and again on every resize, so the box always
+    // matches the word's *actual* current rendered size. Purely visual
+    // sizing — never touches the stroke's own reveal state, which `play()`
+    // below owns entirely.
+    function layout() {
+      const w = word.offsetWidth;
+      const h = word.offsetHeight;
+      if (!w || !h) return;
+      svg.style.width = w + HIGHLIGHT_PAD_X * 2 + "px";
+      svg.style.height = h + HIGHLIGHT_PAD_Y * 2 + "px";
+      svg.style.left = -HIGHLIGHT_PAD_X + "px";
+      svg.style.top = -HIGHLIGHT_PAD_Y + "px";
+    }
+
+    layout();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(layout, 150);
+    });
+
+    // getTotalLength() reads the path's own coordinate geometry (fixed by
+    // its `d` attribute + viewBox), which the svg's rendered CSS width/
+    // height never changes — safe to measure once, up front, independent
+    // of layout()'s resize cycle above.
+    const pathLength = path.getTotalLength();
+    gsap.set(path, { strokeDasharray: pathLength, strokeDashoffset: pathLength, transformOrigin: "50% 50%" });
+
+    // A gentle ease (not linear) so the stroke reads as a hand slowing
+    // into the first point and out of the last, like someone actually
+    // sketching it. fromTo (not to) so every call — first entrance or a
+    // later re-entrance — force-resets to fully hidden before drawing,
+    // regardless of whatever state the previous play left it in;
+    // `overwrite` guards against onEnter/onEnterBack ever overlapping.
+    function play() {
+      gsap.fromTo(
+        path,
+        { strokeDashoffset: pathLength },
+        { strokeDashoffset: 0, duration: 1.8, ease: "power1.inOut", overwrite: true }
+      );
+    }
+
+    if (typeof ScrollTrigger === "undefined") {
+      play();
+      return;
+    }
+    ScrollTrigger.create({ trigger: word, start: "top 90%", onEnter: play, onEnterBack: play });
+  }
+
+  function initWordHighlights() {
+    if (typeof gsap === "undefined") return;
+    document.querySelectorAll("[data-highlight-word]").forEach(setupWordHighlight);
+  }
+
   function init() {
     // Must run before anything below creates a ScrollTrigger (see this
     // function's own comment for why).
@@ -167,13 +252,13 @@
     Animations.initStackCards();
     Animations.initDashboardWaves();
     Animations.initDashboardStack();
-    Animations.initHeadingHighlight();
     Animations.initDeadlinesSlides();
 
     // Page layout is final from here on.
     initScrollReveals();
     Animations.initStatsRings();
+    initWordHighlights();
   }
 
-  Object.assign(Animations, { init, scrollTo, animateNumber, fadeSwap, runOnScroll });
+  Object.assign(Animations, { init, scrollTo, animateNumber, fadeSwap, runOnScroll, initWordHighlights });
 })();

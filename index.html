@@ -160,7 +160,9 @@
        js/animations/impact-transition.js (initImpactSection) for the full
        timeline and css/style.css for the layer styling.
          1. Approach + collision: "WHAT" / "YOU'LL SEE" converge from off-
-            screen and collide (flash/shake/debris/shockwave).
+            screen and collide (shake/debris/shockwave, immediately, with
+            no held black frame in between — see fireImpactBurst in
+            js/animations/impact-transition.js).
          2. Hold: the assembled heading sits still and readable.
          3. Crack: initImpactSection clones #impact-heading into ~32
             irregular clip-path shards (#impact-shatter, built at runtime,
@@ -185,17 +187,31 @@
        grid-line texture is exclusive to the Hero section. -->
   <section id="impact" class="relative bg-ink">
     <div id="impact-stage" class="relative h-screen w-full overflow-hidden flex items-center justify-center">
-      <!-- Shockwave ring: expands from the collision point at impact.
-           Centered via top/left + negative margin (not a translate
-           transform) since main.js animates this element's `scale` —
-           mixing Tailwind's transform-based centering with GSAP's own
-           transform writes would have one silently clobber the other. -->
-      <div id="impact-ring" class="absolute top-1/2 left-1/2 -mt-5 -ml-5 w-10 h-10 rounded-full border-2 border-gold" aria-hidden="true"></div>
+      <!-- Shake wrapper: the collision shake (see fireImpactBurst in
+           js/animations/impact-transition.js) animates THIS element's x/y,
+           never #impact-stage itself — #impact-stage is GSAP-pinned, and
+           since this whole page scrolls via a CSS transform on
+           #smooth-content (see ScrollSmoother), GSAP pins it by writing
+           its OWN transform to it rather than position:fixed. A second,
+           unrelated tween writing x/y directly to that same pinned
+           element would fight the pin's own transform for control of the
+           same property — exactly the "one silently clobbers the other"
+           risk already called out below on #impact-ring, just one level
+           up the tree. Routing the shake to this plain, unpinned child
+           instead sidesteps that risk entirely. -->
+      <div id="impact-shake" class="absolute inset-0 flex items-center justify-center">
+        <!-- Shockwave ring: expands from the collision point at impact.
+             Centered via top/left + negative margin (not a translate
+             transform) since main.js animates this element's `scale` —
+             mixing Tailwind's transform-based centering with GSAP's own
+             transform writes would have one silently clobber the other. -->
+        <div id="impact-ring" class="absolute top-1/2 left-1/2 -mt-5 -ml-5 w-10 h-10 rounded-full border-2 border-gold" aria-hidden="true"></div>
 
-      <h2 id="impact-heading" class="relative z-10 font-display font-semibold uppercase text-4xl sm:text-6xl md:text-7xl lg:text-8xl tracking-tight text-paper flex flex-nowrap items-center justify-center gap-x-4 md:gap-x-6 whitespace-nowrap">
-        <span id="impact-left" class="inline-block">What</span>
-        <span id="impact-right" class="inline-block">You'll See</span>
-      </h2>
+        <h2 id="impact-heading" class="relative z-10 font-display font-semibold uppercase text-4xl sm:text-6xl md:text-7xl lg:text-8xl tracking-tight text-paper flex flex-nowrap items-center justify-center gap-x-4 md:gap-x-6 whitespace-nowrap">
+          <span id="impact-left" class="inline-block">What</span>
+          <span id="impact-right" class="inline-block">You'll See</span>
+        </h2>
+      </div>
 
       <!-- Debris burst: tiny brick/concrete-colored fragments drawn on
            canvas rather than as DOM nodes, so a 50+ particle burst costs
@@ -203,10 +219,6 @@
            elements. Sits above the title so fragments read as flying past
            the camera, in front of the letters. -->
       <canvas id="impact-canvas" class="absolute inset-0 w-full h-full z-20 pointer-events-none" aria-hidden="true"></canvas>
-
-      <!-- Flash: a single brief full-stage whiteout at the exact moment of
-           collision. Topmost layer, transparent/inert until triggered. -->
-      <div id="impact-flash" class="absolute inset-0 z-30 bg-paper opacity-0 pointer-events-none" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -223,14 +235,22 @@
        GSAP's pin inserts its own spacer to reserve that scroll distance,
        so it no longer needs an explicit height itself. -->
   <section id="preview" class="relative bg-ink">
-    <div class="reveal-section section-pad pb-6 md:pb-8">
-      <div class="max-w-6xl mx-auto">
-        <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mb-4">Five kinds of updates. One feed.</h2>
-        <p class="reveal text-paper-muted max-w-xl">Every notification on your LMS falls into one of these — color-coded so you can tell what matters at a glance.</p>
-      </div>
-    </div>
     <div id="stack-track" class="relative">
-      <div id="stack-stage" class="h-screen flex items-center justify-center pb-[30vh] md:pb-[46vh] px-6 md:px-12 lg:px-20">
+      <!-- Heading/paragraph now live *inside* the pinned stage (flex-col,
+           centered as one group with the cards below them) instead of
+           above it in normal flow — while the stage was pinned, the
+           intro used to already have scrolled out of view above it,
+           leaving the cards with no heading for context. Keeping both
+           inside the same pinned box means the heading stays on screen
+           for the whole card sequence, and centering the pair as a group
+           (rather than centering the cards alone with padding tricks)
+           balances the space above/below naturally instead of leaving a
+           large gap before the next section. -->
+      <div id="stack-stage" class="h-screen flex flex-col justify-center px-6 md:px-12 lg:px-20">
+        <div class="reveal-section max-w-6xl mx-auto w-full mb-8 md:mb-10">
+          <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mb-4">Five kinds of updates. One feed.</h2>
+          <p class="reveal text-paper-muted max-w-xl">Every notification on your LMS falls into one of these — color-coded so you can tell what matters at a glance.</p>
+        </div>
         <!-- Fixed height (not content-driven) is required here: every card
              is absolutely positioned to fill this box exactly, so they sit
              pixel-aligned in the "stacked perfectly on top of each other"
@@ -283,20 +303,22 @@
 
     <div class="max-w-6xl mx-auto relative z-10">
       <span class="reveal text-ink/70 text-sm uppercase tracking-widest">Overview</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4 text-ink">Your <span id="dash-highlight-word" class="relative z-0 inline-block">semester<svg id="dash-highlight-svg" class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4 text-ink">Your <span id="dash-highlight-word" data-highlight-word class="relative z-0 inline-block">semester<svg id="dash-highlight-svg" class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
         <!-- Path lifted directly from the reference's hand-drawn circle
              (translated out of its original Sketch-artboard offset, same
-             shape, recolored to ink) — see js/animations.js
-             (initHeadingHighlight) for how it's measured/positioned/
-             revealed; preserveAspectRatio="none" is what lets this one
-             fixed path stretch to fit whatever box the word measures out
-             to, exactly like the reference stretches it to fit any
-             hovered link's width/height. z-10 here (against z-0 on the
-             span) deliberately paints the stroke *over* the glyphs of
-             "semester" rather than behind them — the reference's own
-             circle crosses in front of its text the same way, which is
-             what makes it read as a pen line drawn on top of the word
-             rather than a shape sitting behind it. -->
+             shape, recolored to ink) — see js/animations/core.js
+             (initWordHighlights/setupWordHighlight) for how every
+             instance of this same path, on every major heading, is
+             measured/positioned/revealed; preserveAspectRatio="none" is
+             what lets this one fixed path stretch to fit whatever box
+             the word measures out to, exactly like the reference
+             stretches it to fit any hovered link's width/height. z-10
+             here (against z-0 on the span) deliberately paints the
+             stroke *over* the glyphs of "semester" rather than behind
+             them — the reference's own circle crosses in front of its
+             text the same way, which is what makes it read as a pen
+             line drawn on top of the word rather than a shape sitting
+             behind it. -->
         <g transform="translate(-202,-621)" fill="none" stroke="#0B0B0A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
           <path id="dash-highlight-path" d="M312.746942,635.665667 C342.795755,635.665667 375.470718,641.874839 402.954847,654.421766 C416.593426,660.647987 463.681881,688.842028 452.732938,710.684109 C448.31537,719.496729 431.51489,724.593355 423.521058,727.249019 C405.798351,733.136752 387.332026,736.758403 368.836609,739.086201 C349.245671,741.55188 329.886077,741.634649 310.180631,741.634649 C292.389277,741.772182 274.702257,738.728513 258.062494,732.345914 C235.229245,723.58765 191.996533,692.240765 212.255932,662.251693 C233.170218,631.293221 306.497162,621.021193 340.559557,623.102058 C369.728418,624.883978 439.625909,645.054895 444.325442,680.638624 C445.728867,691.26502 442.74171,700.834782 434.738991,708.135661 C406.670607,733.742444 340.753995,727.612232 305.738711,727.612232 C285.150548,727.426236 264.579746,724.714287 244.510468,720.151473 C210.20282,712.351521 184.271563,693.90334 222.539037,666.258949 C273.719197,629.286445 352.102877,620.558956 411.838688,637.850902 C435.325989,644.649857 461.201224,658.041509 453.667766,685.920104"></path>
         </g>
@@ -353,7 +375,11 @@
     <div class="reveal-section section-pad lg:px-20 pb-6 md:pb-8">
       <div class="max-w-3xl">
         <span class="reveal text-gold text-sm uppercase tracking-widest">What's next</span>
-        <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Upcoming deadlines.</h2>
+        <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Upcoming <span data-highlight-word class="relative z-0 inline-block">deadlines<svg class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
+          <g transform="translate(-202,-621)" fill="none" stroke="#D9A94E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M312.746942,635.665667 C342.795755,635.665667 375.470718,641.874839 402.954847,654.421766 C416.593426,660.647987 463.681881,688.842028 452.732938,710.684109 C448.31537,719.496729 431.51489,724.593355 423.521058,727.249019 C405.798351,733.136752 387.332026,736.758403 368.836609,739.086201 C349.245671,741.55188 329.886077,741.634649 310.180631,741.634649 C292.389277,741.772182 274.702257,738.728513 258.062494,732.345914 C235.229245,723.58765 191.996533,692.240765 212.255932,662.251693 C233.170218,631.293221 306.497162,621.021193 340.559557,623.102058 C369.728418,624.883978 439.625909,645.054895 444.325442,680.638624 C445.728867,691.26502 442.74171,700.834782 434.738991,708.135661 C406.670607,733.742444 340.753995,727.612232 305.738711,727.612232 C285.150548,727.426236 264.579746,724.714287 244.510468,720.151473 C210.20282,712.351521 184.271563,693.90334 222.539037,666.258949 C273.719197,629.286445 352.102877,620.558956 411.838688,637.850902 C435.325989,644.649857 461.201224,658.041509 453.667766,685.920104"></path>
+          </g>
+        </svg></span>.</h2>
         <p class="reveal text-paper-muted">Every assignment, quiz, fee due date, and exam on the horizon — nearest first. Scroll to move through them one at a time.</p>
       </div>
     </div>
@@ -373,7 +399,11 @@
   <section id="feed" class="reveal-section section-pad border-t border-ink-700 bg-ink-800/40">
     <div class="max-w-4xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">Everything, logged</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Recent notifications.</h2>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Recent <span data-highlight-word class="relative z-0 inline-block">notifications<svg class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
+        <g transform="translate(-202,-621)" fill="none" stroke="#D9A94E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M312.746942,635.665667 C342.795755,635.665667 375.470718,641.874839 402.954847,654.421766 C416.593426,660.647987 463.681881,688.842028 452.732938,710.684109 C448.31537,719.496729 431.51489,724.593355 423.521058,727.249019 C405.798351,733.136752 387.332026,736.758403 368.836609,739.086201 C349.245671,741.55188 329.886077,741.634649 310.180631,741.634649 C292.389277,741.772182 274.702257,738.728513 258.062494,732.345914 C235.229245,723.58765 191.996533,692.240765 212.255932,662.251693 C233.170218,631.293221 306.497162,621.021193 340.559557,623.102058 C369.728418,624.883978 439.625909,645.054895 444.325442,680.638624 C445.728867,691.26502 442.74171,700.834782 434.738991,708.135661 C406.670607,733.742444 340.753995,727.612232 305.738711,727.612232 C285.150548,727.426236 264.579746,724.714287 244.510468,720.151473 C210.20282,712.351521 184.271563,693.90334 222.539037,666.258949 C273.719197,629.286445 352.102877,620.558956 411.838688,637.850902 C435.325989,644.649857 461.201224,658.041509 453.667766,685.920104"></path>
+        </g>
+      </svg></span>.</h2>
       <p class="reveal text-paper-muted mb-10 max-w-xl">Search, filter by type, or sort — the same feed your LMS scatters across five different pages.</p>
 
       <div class="reveal card p-4 md:p-5 mb-8">
@@ -382,11 +412,14 @@
             <i data-lucide="search" class="w-4 h-4 text-paper-muted absolute left-4 top-1/2 -translate-y-1/2"></i>
             <input type="text" id="notif-search" placeholder="Search by title, course, or keyword…" class="w-full bg-ink border border-ink-700 rounded-xl pl-11 pr-4 py-3 text-paper placeholder:text-paper-muted/60 focus:border-gold focus:outline-none transition-colors" />
           </label>
-          <select id="notif-sort" class="bg-ink border border-ink-700 rounded-xl px-4 py-3 text-paper focus:border-gold focus:outline-none transition-colors md:w-52">
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-            <option value="priority">Priority: High first</option>
-          </select>
+          <label class="relative md:w-52">
+            <select id="notif-sort" class="w-full appearance-none bg-ink border border-ink-700 rounded-xl pl-4 pr-10 py-3 text-paper focus:border-gold focus:outline-none transition-colors">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="priority">Priority: High first</option>
+            </select>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-paper-muted absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          </label>
         </div>
         <div id="notif-filters" class="flex flex-wrap gap-2 mt-4"></div>
       </div>
@@ -400,7 +433,11 @@
   <section id="stats" class="reveal-section section-pad border-t border-ink-700">
     <div class="max-w-5xl mx-auto text-center">
       <span class="reveal text-gold text-sm uppercase tracking-widest">By the numbers</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">This semester's progress.</h2>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">This semester's <span data-highlight-word class="relative z-0 inline-block">progress<svg class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
+        <g transform="translate(-202,-621)" fill="none" stroke="#D9A94E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M312.746942,635.665667 C342.795755,635.665667 375.470718,641.874839 402.954847,654.421766 C416.593426,660.647987 463.681881,688.842028 452.732938,710.684109 C448.31537,719.496729 431.51489,724.593355 423.521058,727.249019 C405.798351,733.136752 387.332026,736.758403 368.836609,739.086201 C349.245671,741.55188 329.886077,741.634649 310.180631,741.634649 C292.389277,741.772182 274.702257,738.728513 258.062494,732.345914 C235.229245,723.58765 191.996533,692.240765 212.255932,662.251693 C233.170218,631.293221 306.497162,621.021193 340.559557,623.102058 C369.728418,624.883978 439.625909,645.054895 444.325442,680.638624 C445.728867,691.26502 442.74171,700.834782 434.738991,708.135661 C406.670607,733.742444 340.753995,727.612232 305.738711,727.612232 C285.150548,727.426236 264.579746,724.714287 244.510468,720.151473 C210.20282,712.351521 184.271563,693.90334 222.539037,666.258949 C273.719197,629.286445 352.102877,620.558956 411.838688,637.850902 C435.325989,644.649857 461.201224,658.041509 453.667766,685.920104"></path>
+        </g>
+      </svg></span>.</h2>
       <p class="reveal text-paper-muted mb-12 max-w-xl mx-auto">A quick read on where you stand — across submissions, quizzes, and attendance.</p>
       <div id="stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6"></div>
     </div>
@@ -410,7 +447,11 @@
   <section id="faq" class="reveal-section section-pad border-t border-ink-700 bg-ink-800/40">
     <div class="max-w-2xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">Questions</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-12">Frequently asked.</h2>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-12">Frequently <span data-highlight-word class="relative z-0 inline-block">asked<svg class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
+        <g transform="translate(-202,-621)" fill="none" stroke="#D9A94E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M312.746942,635.665667 C342.795755,635.665667 375.470718,641.874839 402.954847,654.421766 C416.593426,660.647987 463.681881,688.842028 452.732938,710.684109 C448.31537,719.496729 431.51489,724.593355 423.521058,727.249019 C405.798351,733.136752 387.332026,736.758403 368.836609,739.086201 C349.245671,741.55188 329.886077,741.634649 310.180631,741.634649 C292.389277,741.772182 274.702257,738.728513 258.062494,732.345914 C235.229245,723.58765 191.996533,692.240765 212.255932,662.251693 C233.170218,631.293221 306.497162,621.021193 340.559557,623.102058 C369.728418,624.883978 439.625909,645.054895 444.325442,680.638624 C445.728867,691.26502 442.74171,700.834782 434.738991,708.135661 C406.670607,733.742444 340.753995,727.612232 305.738711,727.612232 C285.150548,727.426236 264.579746,724.714287 244.510468,720.151473 C210.20282,712.351521 184.271563,693.90334 222.539037,666.258949 C273.719197,629.286445 352.102877,620.558956 411.838688,637.850902 C435.325989,644.649857 461.201224,658.041509 453.667766,685.920104"></path>
+        </g>
+      </svg></span>.</h2>
       <div id="faq-list" class="reveal border-t border-ink-700"></div>
     </div>
   </section>
@@ -419,7 +460,11 @@
   <section id="contact" class="reveal-section section-pad border-t border-ink-700">
     <div class="max-w-xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">Get in touch</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Questions, bugs, ideas?</h2>
+      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Questions, bugs, <span data-highlight-word class="relative z-0 inline-block">ideas<svg class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
+        <g transform="translate(-202,-621)" fill="none" stroke="#D9A94E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M312.746942,635.665667 C342.795755,635.665667 375.470718,641.874839 402.954847,654.421766 C416.593426,660.647987 463.681881,688.842028 452.732938,710.684109 C448.31537,719.496729 431.51489,724.593355 423.521058,727.249019 C405.798351,733.136752 387.332026,736.758403 368.836609,739.086201 C349.245671,741.55188 329.886077,741.634649 310.180631,741.634649 C292.389277,741.772182 274.702257,738.728513 258.062494,732.345914 C235.229245,723.58765 191.996533,692.240765 212.255932,662.251693 C233.170218,631.293221 306.497162,621.021193 340.559557,623.102058 C369.728418,624.883978 439.625909,645.054895 444.325442,680.638624 C445.728867,691.26502 442.74171,700.834782 434.738991,708.135661 C406.670607,733.742444 340.753995,727.612232 305.738711,727.612232 C285.150548,727.426236 264.579746,724.714287 244.510468,720.151473 C210.20282,712.351521 184.271563,693.90334 222.539037,666.258949 C273.719197,629.286445 352.102877,620.558956 411.838688,637.850902 C435.325989,644.649857 461.201224,658.041509 453.667766,685.920104"></path>
+        </g>
+      </svg></span>?</h2>
       <p class="reveal text-paper-muted mb-10">This is a demo build with no backend — your message won't actually send anywhere, but the form works exactly like the real thing.</p>
 
       <form id="contact-form" class="reveal space-y-5" novalidate>
@@ -536,10 +581,10 @@
 
   <!-- Motion layer: shared primitives first, then each section's own
        animation module. -->
-  <script src="js/animations/core.js?v=3"></script>
-  <script src="js/animations/impact-transition.js?v=2"></script>
+  <script src="js/animations/core.js?v=4"></script>
+  <script src="js/animations/impact-transition.js?v=3"></script>
   <script src="js/animations/stack-cards.js?v=2"></script>
-  <script src="js/animations/dashboard.js?v=3"></script>
+  <script src="js/animations/dashboard.js?v=4"></script>
   <script src="js/animations/deadlines.js?v=2"></script>
   <script src="js/animations/stats.js?v=1"></script>
 
@@ -553,7 +598,7 @@
   <script src="js/sections/dashboard.js?v=1"></script>
   <script src="js/sections/deadlines.js?v=2"></script>
   <script src="js/sections/feed.js?v=2"></script>
-  <script src="js/sections/stats.js?v=2"></script>
+  <script src="js/sections/stats.js?v=3"></script>
   <script src="js/sections/faq.js?v=2"></script>
   <script src="js/sections/contact.js?v=1"></script>
 

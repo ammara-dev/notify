@@ -21,7 +21,7 @@
             <circle cx="60" cy="60" r="${R}" fill="none" stroke="currentColor" stroke-width="${STROKE}" class="text-ink-700"></circle>
             <circle cx="60" cy="60" r="${R}" fill="none" stroke="currentColor" stroke-width="${STROKE}" stroke-linecap="round"
               class="progress-ring text-${s.color}" data-target="${s.value}"
-              style="stroke-dasharray:${C}; stroke-dashoffset:${C}; filter:drop-shadow(0 0 6px currentColor);"></circle>
+              style="stroke-dasharray:${C}; stroke-dashoffset:${C};"></circle>
           </svg>
           <div class="absolute inset-0 flex items-center justify-center">
             <span class="progress-value font-display font-bold text-2xl md:text-3xl text-paper tabular-nums">0%</span>

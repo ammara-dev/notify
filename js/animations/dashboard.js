@@ -1,11 +1,15 @@
 /**
  * Everything animation-related scoped to the #dashboard section: the wave
- * parallax background, the shuffle/stack stat deck, and the hand-drawn
- * highlight under "semester". Three independent pieces (no shared private
- * state between them) grouped in one file because they're all about the
- * same section — each calls back into js/animations/core.js's shared
- * `Animations.runOnScroll` / `Animations.animateNumber` rather than a
- * bare local reference, since those live in a different file/closure now.
+ * parallax background and the shuffle/stack stat deck. Two independent
+ * pieces (no shared private state between them) grouped in one file
+ * because they're both about the same section — each calls back into
+ * js/animations/core.js's shared `Animations.runOnScroll` /
+ * `Animations.animateNumber` rather than a bare local reference, since
+ * those live in a different file/closure now. The hand-drawn word
+ * highlight (used here on "semester" and reused on every other major
+ * section heading) now lives in js/animations/core.js as
+ * `Animations.initWordHighlights` — it's no longer specific to this
+ * section, so it moved out to the shared file.
  */
 (function () {
   "use strict";
@@ -160,112 +164,5 @@
     Animations.runOnScroll(stack, () => goTo(0, true), "top 85%");
   }
 
-  // ---------- Dashboard heading: hand-drawn highlight on "semester" ----------
-  //
-  // Adapted directly from a hover-triggered reference that sketches a
-  // fixed hand-drawn SVG path around a link on mouseenter: same path data
-  // (see #dash-highlight-path in index.html, recolored to ink), same
-  // preserveAspectRatio="none" stretch-to-fit trick — one fixed shape,
-  // stretched non-uniformly to match whatever box the target measures out
-  // to, which is how the reference adapts to any hovered link's width/
-  // height without needing to know it in advance — and the same
-  // getTotalLength() + dasharray/dashoffset reveal. Two differences: this
-  // triggers once on scroll instead of on hover (a heading doesn't have a
-  // hover moment to hang the effect on), and it re-measures on font-settle
-  // and window resize rather than once right before a hover fires, since a
-  // scroll-triggered effect has to stay correct across whatever layout
-  // changes happen between page load and the moment it's actually shown.
-  const HIGHLIGHT_PAD_X = 25; // matches the reference's `width: w + 50` (25px each side)
-  const HIGHLIGHT_PAD_Y = 20; // matches the reference's `height: h + 40` (20px top/bottom)
-
-  function initHeadingHighlight() {
-    if (typeof gsap === "undefined") return;
-
-    const word = document.getElementById("dash-highlight-word");
-    const svg = document.getElementById("dash-highlight-svg");
-    const path = document.getElementById("dash-highlight-path");
-    if (!word || !svg || !path) return;
-
-    let started = false;
-    let pathLength = 0;
-
-    // Resizes/positions the svg box around the word's current measured
-    // size — the fixed path inside just stretches to fill it, via
-    // preserveAspectRatio="none" on the svg itself, so there's no path
-    // geometry to rebuild here, only the box. Run once at load, again once
-    // webfonts settle (the very first measurement may still be against a
-    // fallback font), and again on every resize, so the box always
-    // matches the word's *actual* current rendered size. Never shifts
-    // layout (the svg is absolutely positioned, out of flow) and never
-    // flickers: before the draw-in has started this just silently resizes
-    // the still-fully-hidden path; afterward dasharray/dashoffset are left
-    // alone (dashoffset:0 still means "fully shown" regardless of the
-    // path's current on-screen size), so only the box updates, never the
-    // visibility.
-    function layout() {
-      const w = word.offsetWidth;
-      const h = word.offsetHeight;
-      if (!w || !h) return;
-
-      svg.style.width = w + HIGHLIGHT_PAD_X * 2 + "px";
-      svg.style.height = h + HIGHLIGHT_PAD_Y * 2 + "px";
-      svg.style.left = -HIGHLIGHT_PAD_X + "px";
-      svg.style.top = -HIGHLIGHT_PAD_Y + "px";
-
-      if (!started) {
-        pathLength = path.getTotalLength();
-        gsap.set(path, { strokeDasharray: pathLength, strokeDashoffset: pathLength });
-      }
-    }
-
-    layout();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(layout);
-
-    let resizeTimer = null;
-    window.addEventListener("resize", () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(layout, 150);
-    });
-
-    gsap.set(path, { transformOrigin: "50% 50%" });
-
-    // Draw-in: one shot, the first time the heading nears the viewport —
-    // runOnScroll's ScrollTrigger is `once: true` internally, so this never
-    // re-triggers on a later scroll back into view. A gentle ease (not
-    // linear) so the stroke reads as a hand slowing into the first point
-    // and out of the last, like someone actually sketching it — the
-    // reference randomizes duration per path for the same "not
-    // mechanical" reason, but with only one path here a fixed gentle ease
-    // does the same job.
-    Animations.runOnScroll(
-      word,
-      () => {
-        started = true;
-        gsap.to(path, {
-          strokeDashoffset: 0,
-          duration: 1.8,
-          ease: "power1.inOut",
-          onComplete: () => {
-            // The one-time draw-in only ever plays once (gated above by
-            // runOnScroll), but the circle shouldn't just sit static once
-            // it's there — this keeps it "alive" with a full erase/redraw
-            // yoyo loop over the *entire* path (not just a fragment of it),
-            // so it reads as one continuous hand-drawn loop with no jump
-            // cut or partial-redraw flicker.
-            gsap.to(path, {
-              strokeDashoffset: pathLength,
-              duration: 1.4,
-              ease: "sine.inOut",
-              repeat: -1,
-              yoyo: true,
-              repeatDelay: 1.2,
-            });
-          },
-        });
-      },
-      "top 90%"
-    );
-  }
-
-  Object.assign(Animations, { initDashboardWaves, initDashboardStack, initHeadingHighlight });
+  Object.assign(Animations, { initDashboardWaves, initDashboardStack });
 })();
