@@ -53,9 +53,21 @@
     }
   }
 
-  function initHero() {
+  // Applied immediately at script-load time (see the bottom of this IIFE),
+  // not from init(): init() only runs once the preloader hands off, which
+  // is well after the preloader's own closing fade has already made its
+  // overlay translucent. If the hero's hidden state were set that late,
+  // the fully-visible hero would show through during that fade, then snap
+  // back to hidden the instant init() ran the tween below — reading as the
+  // page loading twice. Setting it here instead keeps the hero hidden for
+  // the entire preloader sequence, so init()'s tween is the only reveal.
+  function hideHero() {
     if (typeof gsap === "undefined") return;
     gsap.set("#hero .reveal", { opacity: 0, y: 24 });
+  }
+
+  function initHero() {
+    if (typeof gsap === "undefined") return;
     gsap.to("#hero .reveal", {
       opacity: 1,
       y: 0,
@@ -261,4 +273,10 @@
   }
 
   Object.assign(Animations, { init, scrollTo, animateNumber, fadeSwap, runOnScroll, initWordHighlights });
+
+  // Runs the moment this script executes (script tag sits after all markup,
+  // so #hero already exists) — long before the preloader finishes and
+  // hands off to init(). See hideHero()'s own comment for why the timing
+  // matters.
+  hideHero();
 })();
