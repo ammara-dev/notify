@@ -94,6 +94,14 @@
     els.notifEmpty.classList.toggle("hidden", list.length > 0);
     els.notifList.innerHTML = list.map(renderNotifItem).join("");
     if (window.lucide) lucide.createIcons();
+    // The list's height changes with every search/filter/sort (14 items vs.
+    // 2 is a large swing), which shifts every section below it — Stats,
+    // FAQ, Contact. GSAP ScrollTrigger only re-measures a trigger's
+    // position on its own initiative on window resize/load, never on
+    // arbitrary DOM/content changes, so without this, their triggers keep
+    // pointing at wherever those sections *used* to sit and can miss
+    // firing (or fire early) once the feed has resized them away from that.
+    if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
   }
 
   function bindFeedControls() {

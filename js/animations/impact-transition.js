@@ -102,9 +102,19 @@
     const tl = gsap.timeline({
       scrollTrigger: {
         id: "impact-main",
-        trigger: section,
+        // Pinning `stage` (not `section`) is what actually keeps it fixed
+        // on screen — `pin: true` here replaces the plain CSS
+        // `position: sticky` this used to rely on, which doesn't compute
+        // correctly inside ScrollSmoother's transformed #smooth-content
+        // (see the HTML comment on #impact). `end` recreates the same
+        // 500vh scroll distance the section's old static height class
+        // used to provide, now as an explicit pin range instead — a
+        // function so ScrollTrigger recalculates it against the current
+        // viewport height on refresh/resize rather than a stale one.
+        trigger: stage,
         start: "top top",
-        end: "bottom bottom",
+        end: () => "+=" + window.innerHeight * 5,
+        pin: true,
         // Seconds of smoothing between raw scroll position and the
         // timeline's playhead — higher than a typical scrub value on
         // purpose, so the whole sequence drifts with a heavier, more

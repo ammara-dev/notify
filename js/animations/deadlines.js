@@ -2,7 +2,7 @@
  * Upcoming deadlines: one deadline per full-screen pinned slide,
  * crossfading (blur + opacity) as the user scrolls, with a color-coded
  * progress rail on the left synced to scroll position. Structurally the
- * same "tall track + sticky stage + scrubbed timeline" recipe as
+ * same "tall track + GSAP-pinned stage + scrubbed timeline" recipe as
  * js/animations/stack-cards.js, just with a blur/fade "blink" transition
  * instead of a slide-up, and HOLD-dominant timing (each slide sits still
  * and legible for most of its own range) rather than continuous motion —
@@ -24,16 +24,15 @@
     if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") return;
     gsap.registerPlugin(ScrollTrigger);
 
-    const track = document.getElementById("deadlines-track");
+    const stage = document.getElementById("deadlines-stage");
     const slides = Array.from(document.querySelectorAll("#deadlines-slides .deadline-slide"));
     const railFill = document.getElementById("deadlines-rail-fill");
     const dots = Array.from(document.querySelectorAll(".deadlines-rail-dot"));
-    if (!track || !slides.length) return;
+    if (!stage || !slides.length) return;
 
     // How much scroll each slide gets to itself, in vh — generous enough
     // to actually read the deadline before the next one crossfades in.
     const VH_PER_SLIDE = 90;
-    track.style.height = slides.length * VH_PER_SLIDE + "vh";
 
     const n = slides.length;
     const step = 100 / n;
@@ -62,9 +61,18 @@
 
     const tl = gsap.timeline({
       scrollTrigger: {
-        trigger: track,
+        // GSAP's own `pin: true` in place of the plain CSS
+        // `position: sticky` this used to rely on — sticky doesn't
+        // compute correctly inside ScrollSmoother's transformed
+        // #smooth-content (see js/animations/core.js). `end` recreates
+        // the same vh-per-slide scroll distance the old #deadlines-track
+        // height trick used to provide, now as an explicit pin range; a
+        // function so it recalculates against the current viewport
+        // height on refresh/resize.
+        trigger: stage,
         start: "top top",
-        end: "bottom bottom",
+        end: () => "+=" + ((slides.length * VH_PER_SLIDE) / 100) * window.innerHeight,
+        pin: true,
         scrub: 0.6,
         onUpdate: (self) => {
           if (railFill) railFill.style.height = self.progress * 100 + "%";

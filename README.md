@@ -19,8 +19,7 @@ All data is static mock data (`js/data/index.js`) — there's no backend, no dat
 
 - **HTML5** — semantic structure
 - **Tailwind CSS** (Play CDN, no build step) — styling
-- **GSAP + ScrollTrigger** — entrance animation, scroll-triggered reveals, counters, circular progress, accordion height animation
-- **Lenis** — smooth scroll
+- **GSAP + ScrollTrigger + ScrollSmoother** — entrance animation, scroll-triggered reveals, counters, circular progress, accordion height animation, and smooth scroll
 - **Vanilla JavaScript (ES6)** — all rendering and interaction logic, no framework
 - **Fontshare** (Clash Display, General Sans) + **Lucide** icons
 
@@ -41,21 +40,21 @@ namespace file first, then anything that reads off `Data`/`Sections`/etc.
 
 ```
 index.html                     markup for every section
-css/style.css                  plain-CSS overrides outside Tailwind's utility scan (nav morph, hover-fill mobile menu, scrollbar, Lenis baseline)
+css/style.css                  plain-CSS overrides outside Tailwind's utility scan (nav morph, hover-fill mobile menu, scrollbar, ScrollSmoother wrapper)
 
 js/core/
   preloader.js                 splash screen: wordmark + progress bar, then a scale/fade handoff
   namespace.js                 declares the shared Sections/Nav/Cursor/Utils/Animations objects
   dom.js                       $, els (the shared DOM element cache), cacheEls()
   utils.js                     debounce + date/sort/day-label formatting — Utils.*
-  nav.js                       hamburger nav overlay + Lenis-smoothed in-page anchors — Nav.init()
+  nav.js                       hamburger nav overlay + ScrollSmoother-smoothed in-page anchors — Nav.init()
   cursor.js                    custom pointer: hero spotlight, trailing dot, light/dark theme swap — Cursor.init()
 
 js/data/
   index.js                     all mock data + the activity-type → color/icon/label mapping — Data.*
 
 js/animations/
-  core.js                      Lenis init, hero entrance, scroll reveals, animateNumber/runOnScroll — also where Animations.init() lives
+  core.js                      ScrollSmoother init, hero entrance, scroll reveals, animateNumber/runOnScroll — also where Animations.init() lives
   impact-transition.js         the hero → preview shatter sequence (collision, crack, fall)
   stack-cards.js                notification preview card peel-away
   dashboard.js                  wave parallax, stat-deck shuffle, hand-drawn "semester" highlight

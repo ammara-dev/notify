@@ -1,4 +1,4 @@
-/** Hamburger nav overlay open/close, plus Lenis-smoothed in-page anchors. */
+/** Hamburger nav overlay open/close, plus ScrollSmoother-smoothed in-page anchors. */
 (function () {
   "use strict";
 
@@ -31,7 +31,7 @@
   }
 
   // Every in-page anchor — nav overlay links, logo, scroll cue, footer
-  // links — goes through Lenis via one shared handler.
+  // links — goes through ScrollSmoother via one shared handler.
   function bindSmoothAnchors() {
     document.querySelectorAll('a[href^="#"]').forEach((link) => {
       link.addEventListener("click", (e) => {

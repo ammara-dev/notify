@@ -3,7 +3,7 @@
    inline <style type="text/tailwindcss"> block, not this file). */
 
 html {
-  scroll-behavior: auto; /* Lenis drives smooth scroll instead */
+  scroll-behavior: auto; /* ScrollSmoother drives smooth scroll instead */
   scrollbar-width: thin; /* Firefox: closest equivalent to the WebKit rules below */
   scrollbar-color: #d9a94e transparent; /* thumb, track — gold accent, minimal track */
 }
@@ -12,7 +12,7 @@ body {
   overflow-x: hidden;
 }
 
-/* Dashboard stat deck (js/animations.js initDashboardStack) rotates,
+/* Dashboard stat deck (js/animations/dashboard.js initDashboardStack) rotates,
    scales, and re-stacks these on every shuffle — hinting the browser
    ahead of time keeps that compositor-only, instead of it discovering
    "this element animates its transform" only on the first shuffle. */
@@ -27,20 +27,15 @@ body {
   border-color: rgba(217, 169, 78, 0.18);
 }
 
-/* Lenis recommended baseline (https://github.com/darkroomengineering/lenis) */
-html.lenis,
-html.lenis body {
-  height: auto;
-}
-.lenis.lenis-smooth {
-  scroll-behavior: auto !important;
-}
-.lenis.lenis-smooth [data-lenis-prevent] {
-  overscroll-behavior: contain;
-}
-.lenis.lenis-stopped {
-  overflow: hidden;
-}
+/* #smooth-wrapper/#smooth-content (see js/animations/core.js
+   initScrollSmoother) deliberately get NO position:fixed/overflow:hidden
+   styling here — ScrollSmoother.create() applies that itself, at runtime,
+   only once it has actually loaded and successfully initialized. If the
+   CDN request for it ever fails, these two stay plain unstyled divs and
+   the page just scrolls natively — a broken CDN request degrading to
+   "smooth-scroll library didn't load" is fine; degrading to "the entire
+   site is clipped to one viewport-height and unscrollable" (which is what
+   hardcoding that CSS here unconditionally would mean) is not. */
 
 /* Remove number input spinners for a cleaner, premium input feel */
 input[type="number"]::-webkit-outer-spin-button,

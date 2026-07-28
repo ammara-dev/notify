@@ -29,6 +29,15 @@
 (function () {
   "use strict";
 
+  // Opening/closing a row changes #faq-list's height, which shifts the
+  // Contact section below it — GSAP ScrollTrigger only re-measures a
+  // trigger's position on its own initiative on window resize/load, never
+  // on arbitrary DOM/content changes, so without this its trigger keeps
+  // pointing at wherever Contact *used* to sit.
+  function refreshScrollTriggers() {
+    if (typeof ScrollTrigger !== "undefined") ScrollTrigger.refresh();
+  }
+
   function renderFaq() {
     els.faqList.innerHTML = Data.FAQS.map((f, i) => `
       <div class="faq-item border-b border-ink-700" data-index="${i}">
@@ -68,7 +77,11 @@
     if (typeof gsap !== "undefined") {
       gsap.set(answer, { opacity: 0, y: -6 });
       gsap.timeline()
-        .to(body, { height: "auto", duration: 0.4, ease: "power2.inOut" }, 0)
+        // onComplete, not mid-tween — refreshing while the height is still
+        // animating would just re-measure the page at some other
+        // intermediate (also wrong) height. See closeFaq's matching
+        // comment for why this needs to happen at all.
+        .to(body, { height: "auto", duration: 0.4, ease: "power2.inOut", onComplete: refreshScrollTriggers }, 0)
         .to(vBar, { rotate: 0, duration: 0.3, ease: "power2.out" }, 0)
         .to(answer, { opacity: 1, y: 0, duration: 0.3, ease: "power2.out" }, 0.1);
     } else {
@@ -91,7 +104,7 @@
     if (typeof gsap !== "undefined") {
       gsap.timeline()
         .to(answer, { opacity: 0, y: -6, duration: 0.15, ease: "power1.in" }, 0)
-        .to(body, { height: 0, duration: 0.35, ease: "power2.inOut" }, 0.02)
+        .to(body, { height: 0, duration: 0.35, ease: "power2.inOut", onComplete: refreshScrollTriggers }, 0.02)
         .to(vBar, { rotate: 90, duration: 0.3, ease: "power2.out" }, 0);
     } else {
       body.style.height = "0";

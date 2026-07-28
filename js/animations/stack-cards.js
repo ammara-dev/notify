@@ -33,14 +33,13 @@
     if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") return;
     gsap.registerPlugin(ScrollTrigger);
 
-    const track = document.getElementById("stack-track");
+    const stage = document.getElementById("stack-stage");
     const cards = Array.from(document.querySelectorAll("#stack-cards .stack-card"));
-    if (!track || !cards.length) return;
+    if (!stage || !cards.length) return;
 
     // How much scroll each card gets to itself, in vh — generous enough
     // that the peel-away reads as smooth and deliberate rather than rushed.
     const VH_PER_CARD = 75;
-    track.style.height = cards.length * VH_PER_CARD + "vh";
 
     cards.forEach((card, i) => {
       gsap.set(card, { zIndex: cards.length - i, transformOrigin: "50% 50%" });
@@ -64,9 +63,18 @@
 
     const tl = gsap.timeline({
       scrollTrigger: {
-        trigger: track,
+        // Pinning `stage` directly, via GSAP's own `pin: true`, in place
+        // of the plain CSS `position: sticky` this used to rely on —
+        // sticky doesn't compute correctly inside ScrollSmoother's
+        // transformed #smooth-content (see js/animations/core.js). `end`
+        // recreates the same vh-per-card scroll distance the old
+        // #stack-track height trick used to provide, now as an explicit
+        // pin range; a function so it recalculates against the current
+        // viewport height on refresh/resize.
+        trigger: stage,
         start: "top top",
-        end: "bottom bottom",
+        end: () => "+=" + ((cards.length * VH_PER_CARD) / 100) * window.innerHeight,
+        pin: true,
         scrub: 0.8,
       },
     });

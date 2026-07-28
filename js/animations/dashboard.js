@@ -18,8 +18,8 @@
   // (trigger enters at the bottom of the viewport, ends at the top), the
   // same idea as the reference's per-layer scroll multiplier, driven
   // through ScrollTrigger/scrub instead of a raw scroll listener so it
-  // stays in sync with Lenis's smoothed scroll position rather than the
-  // raw (unsmoothed) window.scrollY the reference reads directly.
+  // stays in sync with ScrollSmoother's smoothed scroll position rather
+  // than the raw (unsmoothed) window.scrollY the reference reads directly.
   function initDashboardWaves() {
     if (typeof gsap === "undefined" || typeof ScrollTrigger === "undefined") return;
     gsap.registerPlugin(ScrollTrigger);

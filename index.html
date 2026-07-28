@@ -49,7 +49,7 @@
     .badge { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap; }
     .filter-pill { @apply text-paper-muted; }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=4" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
 </head>
 <body class="bg-ink text-paper font-sans antialiased selection:bg-gold selection:text-ink">
 
@@ -65,7 +65,15 @@
     </div>
   </div>
 
-  <!-- NAV: logo and hamburger float independently, no shared bar/background -->
+  <!-- NAV: logo and hamburger float independently, no shared bar/background.
+       Kept, along with #site-nav and #custom-cursor further down, as a
+       direct <body> child OUTSIDE #smooth-wrapper/#smooth-content —
+       ScrollSmoother applies a CSS transform to #smooth-content to drive
+       scrolling, and any position:fixed element *inside* a transformed
+       ancestor stops being fixed to the viewport and becomes fixed to
+       that ancestor instead. Everything meant to stay pinned to the
+       actual browser viewport regardless of scroll has to live outside
+       that transformed subtree. -->
   <a href="#hero" id="site-logo" class="fixed top-6 left-6 md:top-8 md:left-10 z-50 flex items-center gap-2.5 transition-opacity duration-300">
     <span class="w-9 h-9 rounded-lg bg-gold/10 border border-gold/30 flex items-center justify-center font-display font-semibold text-sm text-gold">N</span>
     <span class="font-display font-semibold text-lg text-paper hidden sm:block">Notify</span>
@@ -90,6 +98,13 @@
     <a href="#faq" class="nav-link relative flex-1 w-full flex items-center justify-center overflow-hidden font-display text-3xl md:text-5xl font-semibold"><span class="nav-link-text relative z-10">FAQ</span></a>
     <a href="#contact" class="nav-link relative flex-1 w-full flex items-center justify-center overflow-hidden font-display text-3xl md:text-5xl font-semibold"><span class="nav-link-text relative z-10">Contact</span></a>
   </nav>
+
+  <!-- Every section from here through </footer> is ScrollSmoother's
+       managed content — see js/animations/core.js (initScrollSmoother)
+       and css/style.css for the wrapper/content rules. Nothing about the
+       sections themselves changes; this is purely a containing structure. -->
+  <div id="smooth-wrapper">
+  <div id="smooth-content">
 
   <!-- HERO -->
   <section id="hero" class="min-h-screen flex flex-col justify-center px-6 md:px-12 lg:px-20 pt-28 md:pt-32 pb-24 md:pb-28 relative overflow-hidden bg-ink">
@@ -143,25 +158,34 @@
   </section>
 
   <!-- IMPACT TRANSITION: a four-phase scroll-driven sequence — see
-       js/animations.js (initImpactSection) for the full timeline and
-       css/style.css for the layer styling.
+       js/animations/impact-transition.js (initImpactSection) for the full
+       timeline and css/style.css for the layer styling.
          1. Approach + collision: "WHAT" / "YOU'LL SEE" converge from off-
             screen and collide (flash/shake/debris/shockwave).
          2. Hold: the assembled heading sits still and readable.
-         3. Crack: js/animations.js clones #impact-heading into ~32
+         3. Crack: initImpactSection clones #impact-heading into ~32
             irregular clip-path shards (#impact-shatter, built at runtime,
             not in this markup) that begin separating.
          4. Fall: the shards tumble in 3D and drop out through the bottom
             of the pinned stage under overflow-hidden — they disappear by
             physically leaving the viewport, not by fading opacity.
-       The section is tall (500vh) with a `sticky` inner stage so all four
-       phases stay pinned to the viewport for the whole sequence; `scrub`
-       ties every phase directly to scroll position, and the section
-       unpins naturally once its height is exhausted, handing off into the
-       Preview section below. Plain bg-ink, no grid pattern — the grid-line
-       texture is exclusive to the Hero section. -->
-  <section id="impact" class="relative bg-ink h-[500vh]">
-    <div id="impact-stage" class="sticky top-0 h-screen w-full overflow-hidden flex items-center justify-center">
+       #impact-stage is pinned in place (position:fixed) for a 500vh-worth
+       scroll distance via GSAP ScrollTrigger's own `pin: true` (set up in
+       initImpactSection, not here) so all four phases stay on screen for
+       the whole sequence; `scrub` ties every phase directly to scroll
+       position, and the section unpins naturally once that distance is
+       exhausted, handing off into the Preview section below. Deliberately
+       *not* plain CSS `position: sticky` — this page's whole document is
+       inside ScrollSmoother's #smooth-content, which gets scrolled via a
+       CSS transform, and position:sticky doesn't compute correctly inside
+       a transformed ancestor in most browsers (GSAP's own pin mechanism
+       doesn't have that limitation, which is exactly why it's used here
+       instead). No explicit height class on the section itself for the
+       same reason: GSAP's pin inserts its own spacer element at runtime
+       to reserve the scroll distance. Plain bg-ink, no grid pattern — the
+       grid-line texture is exclusive to the Hero section. -->
+  <section id="impact" class="relative bg-ink">
+    <div id="impact-stage" class="relative h-screen w-full overflow-hidden flex items-center justify-center">
       <!-- Shockwave ring: expands from the collision point at impact.
            Centered via top/left + negative margin (not a translate
            transform) since main.js animates this element's `scale` —
@@ -189,12 +213,16 @@
 
   <!-- NOTIFICATION PREVIEW: scroll-driven card stack. Heading/paragraph
        get the normal .reveal-section fade-in; the stack itself is a
-       separate pinned sequence — see js/animations.js (initStackCards)
-       for the scrubbed timeline and js/main.js (renderStackCards) for the
-       card markup. #stack-track's height is set at runtime (proportional
-       to the number of cards), so this continues straight on from the
-       impact section without a hardcoded value going stale if the
-       category list ever changes. -->
+       separate pinned sequence — see js/animations/stack-cards.js
+       (initStackCards) for the scrubbed timeline and
+       js/sections/preview.js (renderStackCards) for the card markup.
+       #stack-stage is pinned via GSAP ScrollTrigger's `pin: true` (not
+       CSS `position: sticky` — see the comment on #impact-stage above for
+       why) for a scroll distance proportional to the number of cards,
+       computed at runtime in initStackCards so it never goes stale if the
+       category list changes. #stack-track is kept as a plain wrapper;
+       GSAP's pin inserts its own spacer to reserve that scroll distance,
+       so it no longer needs an explicit height itself. -->
   <section id="preview" class="relative bg-ink">
     <div class="reveal-section section-pad pb-10 md:pb-12">
       <div class="max-w-6xl mx-auto">
@@ -203,7 +231,7 @@
       </div>
     </div>
     <div id="stack-track" class="relative">
-      <div id="stack-stage" class="sticky top-0 h-screen flex items-center justify-center px-6 md:px-12 lg:px-20">
+      <div id="stack-stage" class="h-screen flex items-center justify-center px-6 md:px-12 lg:px-20">
         <!-- Fixed height (not content-driven) is required here: every card
              is absolutely positioned to fill this box exactly, so they sit
              pixel-aligned in the "stacked perfectly on top of each other"
@@ -320,7 +348,8 @@
        js/sections/deadlines.js (renderTimeline) for the slide/rail
        markup. Structured the same way as #preview above: a normal
        in-flow intro (.reveal-section fade), then a separate tall
-       track + sticky stage below it. -->
+       track + GSAP-pinned stage below it (`pin: true`, not CSS
+       `position: sticky` — see the comment on #impact-stage for why). -->
   <section id="deadlines" class="relative bg-ink border-t border-ink-700">
     <div class="reveal-section section-pad pb-10 md:pb-12">
       <div class="max-w-3xl mx-auto">
@@ -330,7 +359,7 @@
       </div>
     </div>
     <div id="deadlines-track" class="relative">
-      <div id="deadlines-stage" class="sticky top-0 h-screen overflow-hidden flex items-stretch gap-8 md:gap-14 px-6 md:px-12 lg:px-20">
+      <div id="deadlines-stage" class="h-screen overflow-hidden flex items-stretch gap-8 md:gap-14 px-6 md:px-12 lg:px-20">
         <div id="deadlines-rail" class="relative w-8 md:w-12 shrink-0 flex justify-center" aria-hidden="true">
           <div class="absolute left-1/2 -translate-x-1/2 top-10 bottom-10 w-px bg-ink-700"></div>
           <div id="deadlines-rail-fill" class="absolute left-1/2 -translate-x-1/2 top-10 w-px bg-gold" style="height:0%;"></div>
@@ -470,16 +499,26 @@
     </p>
   </footer>
 
+  </div>
+  </div>
+  <!-- /#smooth-content, /#smooth-wrapper -->
+
   <!-- Custom cursor: decorative only, so it's aria-hidden and pointer-events
        is set in CSS — it never intercepts clicks, drags, or text selection.
        js/main.js only activates it (and hides the native cursor) on devices
-       it confirms have a fine pointer; everywhere else this sits inert. -->
+       it confirms have a fine pointer; everywhere else this sits inert.
+       Outside #smooth-wrapper for the same reason as the nav — see the
+       comment above #site-logo. -->
   <div id="custom-cursor" aria-hidden="true"><span class="custom-cursor-dot"></span></div>
 
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+  <!-- ScrollSmoother only shipped in the free (previously Club GreenSock)
+       bundle from GSAP 3.13 onward, so all three need to move together —
+       an older core/ScrollTrigger paired with a newer plugin (or vice
+       versa) risks a version mismatch. -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollSmoother.min.js"></script>
 
   <!-- Splash screen — runs immediately, independent of everything below. -->
   <script src="js/core/preloader.js?v=1"></script>
@@ -498,25 +537,25 @@
 
   <!-- Motion layer: shared primitives first, then each section's own
        animation module. -->
-  <script src="js/animations/core.js?v=1"></script>
-  <script src="js/animations/impact-transition.js?v=1"></script>
-  <script src="js/animations/stack-cards.js?v=1"></script>
-  <script src="js/animations/dashboard.js?v=1"></script>
-  <script src="js/animations/deadlines.js?v=1"></script>
+  <script src="js/animations/core.js?v=2"></script>
+  <script src="js/animations/impact-transition.js?v=2"></script>
+  <script src="js/animations/stack-cards.js?v=2"></script>
+  <script src="js/animations/dashboard.js?v=2"></script>
+  <script src="js/animations/deadlines.js?v=2"></script>
   <script src="js/animations/stats.js?v=1"></script>
 
   <!-- Site chrome: nav overlay + the custom pointer/cursor system. -->
-  <script src="js/core/nav.js?v=1"></script>
-  <script src="js/core/cursor.js?v=1"></script>
+  <script src="js/core/nav.js?v=2"></script>
+  <script src="js/core/cursor.js?v=2"></script>
 
   <!-- One module per page section — each renders its own markup from
        js/data and wires its own interaction. -->
   <script src="js/sections/preview.js?v=1"></script>
   <script src="js/sections/dashboard.js?v=1"></script>
   <script src="js/sections/deadlines.js?v=1"></script>
-  <script src="js/sections/feed.js?v=1"></script>
-  <script src="js/sections/stats.js?v=1"></script>
-  <script src="js/sections/faq.js?v=1"></script>
+  <script src="js/sections/feed.js?v=2"></script>
+  <script src="js/sections/stats.js?v=2"></script>
+  <script src="js/sections/faq.js?v=2"></script>
   <script src="js/sections/contact.js?v=1"></script>
 
   <!-- Entry point: wires everything above together on DOMContentLoaded. -->

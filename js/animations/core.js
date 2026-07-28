@@ -1,9 +1,10 @@
 /**
- * Motion layer core: Lenis smooth scroll, GSAP hero entrance, ScrollTrigger
- * reveals for every `.reveal` element, and two reusable helpers
- * (`animateNumber`, `runOnScroll`) that the section-specific animation
- * files in this folder — impact-transition.js, stack-cards.js,
- * dashboard.js — and several js/sections/*.js modules all build on.
+ * Motion layer core: ScrollSmoother-driven smooth scroll, GSAP hero
+ * entrance, ScrollTrigger reveals for every `.reveal` element, and two
+ * reusable helpers (`animateNumber`, `runOnScroll`) that the
+ * section-specific animation files in this folder — impact-transition.js,
+ * stack-cards.js, dashboard.js — and several js/sections/*.js modules all
+ * build on.
  *
  * `Animations.init()` (defined at the bottom) is the single entry point
  * js/main.js calls once the preloader hands off; it runs this file's own
@@ -18,26 +19,33 @@
 (function () {
   "use strict";
 
-  let lenis = null;
+  let smoother = null;
 
-  function initLenis() {
-    if (typeof Lenis === "undefined") return;
-    lenis = new Lenis({ duration: 1.1, smoothWheel: true });
-    function raf(time) {
-      lenis.raf(time);
-      requestAnimationFrame(raf);
-    }
-    requestAnimationFrame(raf);
-    if (window.gsap && window.ScrollTrigger) {
-      lenis.on("scroll", ScrollTrigger.update);
-      gsap.ticker.add((time) => lenis.raf(time * 1000));
-      gsap.ticker.lagSmoothing(0);
-    }
+  /**
+   * GSAP's own smooth-scroll plugin, in place of a third-party library
+   * (previously Lenis) — same vendor as ScrollTrigger, so there's no
+   * separate library needing its own "tell ScrollTrigger about my scroll
+   * position" wiring; ScrollSmoother and ScrollTrigger are built to share
+   * state directly. Requires #smooth-wrapper/#smooth-content in
+   * index.html (ScrollSmoother's own required structure — see the CSS
+   * comment on those two rules) and, per GSAP's own docs, needs to be
+   * created *before* any ScrollTrigger instance — which is why this is
+   * the very first call in init() below, ahead of every initXxx() that
+   * creates one.
+   */
+  function initScrollSmoother() {
+    if (typeof ScrollSmoother === "undefined" || typeof ScrollTrigger === "undefined") return;
+    gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
+    smoother = ScrollSmoother.create({
+      wrapper: "#smooth-wrapper",
+      content: "#smooth-content",
+      smooth: 1.1,
+    });
   }
 
   function scrollTo(target) {
-    if (lenis) {
-      lenis.scrollTo(target, { duration: 1.2 });
+    if (smoother) {
+      smoother.scrollTo(target, true, "top top");
     } else if (typeof target === "string") {
       document.querySelector(target)?.scrollIntoView({ behavior: "smooth" });
     } else {
@@ -138,7 +146,9 @@
   }
 
   function init() {
-    initLenis();
+    // Must run before anything below creates a ScrollTrigger (see this
+    // function's own comment for why).
+    initScrollSmoother();
     initHero();
 
     // Everything below this point creates ScrollTriggers whose start/end
