@@ -122,16 +122,18 @@
           </h1>
           <!-- Decorative duplicate for the cursor-spotlight effect: same text,
                gold background + black text, revealed only inside a circular
-               mask that follows the pointer (see main.js / hero-heading-spot
-               in style.css). Hidden from assistive tech since it's a visual
-               copy of the heading above, not new content.
+               mask that follows the pointer (see js/core/cursor.js's
+               bindPointerSpotlight / .heading-spot in style.css — the same
+               effect reused on every other major section heading). Hidden
+               from assistive tech since it's a visual copy of the heading
+               above, not new content.
                `w-fit` on each line span (matching #hero-heading below) keeps
                every line's own box tight to its own text instead of
-               stretching block-level to the container's full width — main.js
-               hit-tests pointer events against these spans specifically, so
-               a short line like "Miss" no longer has a hover zone reaching
-               past its own last letter. -->
-          <h1 id="hero-heading-spot" aria-hidden="true" class="hero-heading-spot absolute font-display font-semibold text-6xl sm:text-7xl md:text-8xl leading-[1.03] uppercase pointer-events-none">
+               stretching block-level to the container's full width —
+               cursor.js hit-tests pointer events against these spans
+               specifically, so a short line like "Miss" no longer has a
+               hover zone reaching past its own last letter. -->
+          <h1 id="hero-heading-spot" aria-hidden="true" class="heading-spot absolute font-display font-semibold text-6xl sm:text-7xl md:text-8xl leading-[1.03] uppercase pointer-events-none">
             <span class="block w-fit">Never</span>
             <span class="block w-fit">Miss</span>
             <span class="block w-fit">A</span>
@@ -375,11 +377,10 @@
     <div class="reveal-section section-pad lg:px-20 pb-6 md:pb-8">
       <div class="max-w-3xl">
         <span class="reveal text-gold text-sm uppercase tracking-widest">What's next</span>
-        <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Upcoming <span data-highlight-word class="relative z-0 inline-block">deadlines<svg class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
-          <g transform="translate(-202,-621)" fill="none" stroke="#D9A94E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M312.746942,635.665667 C342.795755,635.665667 375.470718,641.874839 402.954847,654.421766 C416.593426,660.647987 463.681881,688.842028 452.732938,710.684109 C448.31537,719.496729 431.51489,724.593355 423.521058,727.249019 C405.798351,733.136752 387.332026,736.758403 368.836609,739.086201 C349.245671,741.55188 329.886077,741.634649 310.180631,741.634649 C292.389277,741.772182 274.702257,738.728513 258.062494,732.345914 C235.229245,723.58765 191.996533,692.240765 212.255932,662.251693 C233.170218,631.293221 306.497162,621.021193 340.559557,623.102058 C369.728418,624.883978 439.625909,645.054895 444.325442,680.638624 C445.728867,691.26502 442.74171,700.834782 434.738991,708.135661 C406.670607,733.742444 340.753995,727.612232 305.738711,727.612232 C285.150548,727.426236 264.579746,724.714287 244.510468,720.151473 C210.20282,712.351521 184.271563,693.90334 222.539037,666.258949 C273.719197,629.286445 352.102877,620.558956 411.838688,637.850902 C435.325989,644.649857 461.201224,658.041509 453.667766,685.920104"></path>
-          </g>
-        </svg></span>.</h2>
+        <div data-heading-spotlight class="reveal relative inline-block">
+          <h2 class="font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Upcoming deadlines.</h2>
+          <h2 aria-hidden="true" class="heading-spot absolute font-display font-semibold text-3xl md:text-5xl pointer-events-none">Upcoming deadlines.</h2>
+        </div>
         <p class="reveal text-paper-muted">Every assignment, quiz, fee due date, and exam on the horizon — nearest first. Scroll to move through them one at a time.</p>
       </div>
     </div>
@@ -399,11 +400,10 @@
   <section id="feed" class="reveal-section section-pad border-t border-ink-700 bg-ink-800/40">
     <div class="max-w-4xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">Everything, logged</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Recent <span data-highlight-word class="relative z-0 inline-block">notifications<svg class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
-        <g transform="translate(-202,-621)" fill="none" stroke="#D9A94E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M312.746942,635.665667 C342.795755,635.665667 375.470718,641.874839 402.954847,654.421766 C416.593426,660.647987 463.681881,688.842028 452.732938,710.684109 C448.31537,719.496729 431.51489,724.593355 423.521058,727.249019 C405.798351,733.136752 387.332026,736.758403 368.836609,739.086201 C349.245671,741.55188 329.886077,741.634649 310.180631,741.634649 C292.389277,741.772182 274.702257,738.728513 258.062494,732.345914 C235.229245,723.58765 191.996533,692.240765 212.255932,662.251693 C233.170218,631.293221 306.497162,621.021193 340.559557,623.102058 C369.728418,624.883978 439.625909,645.054895 444.325442,680.638624 C445.728867,691.26502 442.74171,700.834782 434.738991,708.135661 C406.670607,733.742444 340.753995,727.612232 305.738711,727.612232 C285.150548,727.426236 264.579746,724.714287 244.510468,720.151473 C210.20282,712.351521 184.271563,693.90334 222.539037,666.258949 C273.719197,629.286445 352.102877,620.558956 411.838688,637.850902 C435.325989,644.649857 461.201224,658.041509 453.667766,685.920104"></path>
-        </g>
-      </svg></span>.</h2>
+      <div data-heading-spotlight class="reveal relative inline-block">
+        <h2 class="font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Recent notifications.</h2>
+        <h2 aria-hidden="true" class="heading-spot absolute font-display font-semibold text-3xl md:text-5xl pointer-events-none">Recent notifications.</h2>
+      </div>
       <p class="reveal text-paper-muted mb-10 max-w-xl">Search, filter by type, or sort — the same feed your LMS scatters across five different pages.</p>
 
       <div class="reveal card p-4 md:p-5 mb-8">
@@ -433,11 +433,10 @@
   <section id="stats" class="reveal-section section-pad border-t border-ink-700">
     <div class="max-w-5xl mx-auto text-center">
       <span class="reveal text-gold text-sm uppercase tracking-widest">By the numbers</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">This semester's <span data-highlight-word class="relative z-0 inline-block">progress<svg class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
-        <g transform="translate(-202,-621)" fill="none" stroke="#D9A94E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M312.746942,635.665667 C342.795755,635.665667 375.470718,641.874839 402.954847,654.421766 C416.593426,660.647987 463.681881,688.842028 452.732938,710.684109 C448.31537,719.496729 431.51489,724.593355 423.521058,727.249019 C405.798351,733.136752 387.332026,736.758403 368.836609,739.086201 C349.245671,741.55188 329.886077,741.634649 310.180631,741.634649 C292.389277,741.772182 274.702257,738.728513 258.062494,732.345914 C235.229245,723.58765 191.996533,692.240765 212.255932,662.251693 C233.170218,631.293221 306.497162,621.021193 340.559557,623.102058 C369.728418,624.883978 439.625909,645.054895 444.325442,680.638624 C445.728867,691.26502 442.74171,700.834782 434.738991,708.135661 C406.670607,733.742444 340.753995,727.612232 305.738711,727.612232 C285.150548,727.426236 264.579746,724.714287 244.510468,720.151473 C210.20282,712.351521 184.271563,693.90334 222.539037,666.258949 C273.719197,629.286445 352.102877,620.558956 411.838688,637.850902 C435.325989,644.649857 461.201224,658.041509 453.667766,685.920104"></path>
-        </g>
-      </svg></span>.</h2>
+      <div data-heading-spotlight class="reveal relative inline-block">
+        <h2 class="font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">This semester's progress.</h2>
+        <h2 aria-hidden="true" class="heading-spot absolute font-display font-semibold text-3xl md:text-5xl pointer-events-none">This semester's progress.</h2>
+      </div>
       <p class="reveal text-paper-muted mb-12 max-w-xl mx-auto">A quick read on where you stand — across submissions, quizzes, and attendance.</p>
       <div id="stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6"></div>
     </div>
@@ -447,11 +446,10 @@
   <section id="faq" class="reveal-section section-pad border-t border-ink-700 bg-ink-800/40">
     <div class="max-w-2xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">Questions</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-12">Frequently <span data-highlight-word class="relative z-0 inline-block">asked<svg class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
-        <g transform="translate(-202,-621)" fill="none" stroke="#D9A94E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M312.746942,635.665667 C342.795755,635.665667 375.470718,641.874839 402.954847,654.421766 C416.593426,660.647987 463.681881,688.842028 452.732938,710.684109 C448.31537,719.496729 431.51489,724.593355 423.521058,727.249019 C405.798351,733.136752 387.332026,736.758403 368.836609,739.086201 C349.245671,741.55188 329.886077,741.634649 310.180631,741.634649 C292.389277,741.772182 274.702257,738.728513 258.062494,732.345914 C235.229245,723.58765 191.996533,692.240765 212.255932,662.251693 C233.170218,631.293221 306.497162,621.021193 340.559557,623.102058 C369.728418,624.883978 439.625909,645.054895 444.325442,680.638624 C445.728867,691.26502 442.74171,700.834782 434.738991,708.135661 C406.670607,733.742444 340.753995,727.612232 305.738711,727.612232 C285.150548,727.426236 264.579746,724.714287 244.510468,720.151473 C210.20282,712.351521 184.271563,693.90334 222.539037,666.258949 C273.719197,629.286445 352.102877,620.558956 411.838688,637.850902 C435.325989,644.649857 461.201224,658.041509 453.667766,685.920104"></path>
-        </g>
-      </svg></span>.</h2>
+      <div data-heading-spotlight class="reveal relative inline-block">
+        <h2 class="font-display font-semibold text-3xl md:text-5xl mt-3 mb-12">Frequently asked.</h2>
+        <h2 aria-hidden="true" class="heading-spot absolute font-display font-semibold text-3xl md:text-5xl pointer-events-none">Frequently asked.</h2>
+      </div>
       <div id="faq-list" class="reveal border-t border-ink-700"></div>
     </div>
   </section>
@@ -460,11 +458,10 @@
   <section id="contact" class="reveal-section section-pad border-t border-ink-700">
     <div class="max-w-xl mx-auto">
       <span class="reveal text-gold text-sm uppercase tracking-widest">Get in touch</span>
-      <h2 class="reveal font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Questions, bugs, <span data-highlight-word class="relative z-0 inline-block">ideas<svg class="absolute z-10 pointer-events-none" viewBox="0 0 255 123" preserveAspectRatio="none" aria-hidden="true">
-        <g transform="translate(-202,-621)" fill="none" stroke="#D9A94E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M312.746942,635.665667 C342.795755,635.665667 375.470718,641.874839 402.954847,654.421766 C416.593426,660.647987 463.681881,688.842028 452.732938,710.684109 C448.31537,719.496729 431.51489,724.593355 423.521058,727.249019 C405.798351,733.136752 387.332026,736.758403 368.836609,739.086201 C349.245671,741.55188 329.886077,741.634649 310.180631,741.634649 C292.389277,741.772182 274.702257,738.728513 258.062494,732.345914 C235.229245,723.58765 191.996533,692.240765 212.255932,662.251693 C233.170218,631.293221 306.497162,621.021193 340.559557,623.102058 C369.728418,624.883978 439.625909,645.054895 444.325442,680.638624 C445.728867,691.26502 442.74171,700.834782 434.738991,708.135661 C406.670607,733.742444 340.753995,727.612232 305.738711,727.612232 C285.150548,727.426236 264.579746,724.714287 244.510468,720.151473 C210.20282,712.351521 184.271563,693.90334 222.539037,666.258949 C273.719197,629.286445 352.102877,620.558956 411.838688,637.850902 C435.325989,644.649857 461.201224,658.041509 453.667766,685.920104"></path>
-        </g>
-      </svg></span>?</h2>
+      <div data-heading-spotlight class="reveal relative inline-block">
+        <h2 class="font-display font-semibold text-3xl md:text-5xl mt-3 mb-4">Questions, bugs, ideas?</h2>
+        <h2 aria-hidden="true" class="heading-spot absolute font-display font-semibold text-3xl md:text-5xl pointer-events-none">Questions, bugs, ideas?</h2>
+      </div>
       <p class="reveal text-paper-muted mb-10">This is a demo build with no backend — your message won't actually send anywhere, but the form works exactly like the real thing.</p>
 
       <form id="contact-form" class="reveal space-y-5" novalidate>
@@ -581,8 +578,8 @@
 
   <!-- Motion layer: shared primitives first, then each section's own
        animation module. -->
-  <script src="js/animations/core.js?v=4"></script>
-  <script src="js/animations/impact-transition.js?v=3"></script>
+  <script src="js/animations/core.js?v=5"></script>
+  <script src="js/animations/impact-transition.js?v=4"></script>
   <script src="js/animations/stack-cards.js?v=2"></script>
   <script src="js/animations/dashboard.js?v=4"></script>
   <script src="js/animations/deadlines.js?v=2"></script>
@@ -590,7 +587,7 @@
 
   <!-- Site chrome: nav overlay + the custom pointer/cursor system. -->
   <script src="js/core/nav.js?v=3"></script>
-  <script src="js/core/cursor.js?v=2"></script>
+  <script src="js/core/cursor.js?v=3"></script>
 
   <!-- One module per page section — each renders its own markup from
        js/data and wires its own interaction. -->

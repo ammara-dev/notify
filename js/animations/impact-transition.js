@@ -75,88 +75,138 @@
     const ring = document.getElementById("impact-ring");
     if (!section || !stage || !shakeLayer || !heading || !left || !right) return;
 
-    // Measured, not a guessed vw percentage — a fixed vw offset either
-    // wastes scroll range on excess margin or isn't quite enough to clear
-    // the viewport for wider text/narrower screens. Measuring each half's
-    // actual resting position and computing exactly how far it needs to
-    // travel to clear its own edge guarantees "begins outside the
-    // viewport" regardless of text width or screen size. This has to
-    // happen — and the shatter layer has to be built — *before* anything
-    // below moves left/right off-screen, since both depend on the
-    // heading's true resting position/appearance.
     const OFF_SCREEN_MARGIN = 60;
-    const leftRest = left.getBoundingClientRect();
-    const rightRest = right.getBoundingClientRect();
-    const xLeftStart = -(leftRest.right + OFF_SCREEN_MARGIN);
-    const xRightStart = window.innerWidth - rightRest.left + OFF_SCREEN_MARGIN;
+    let currentTimeline = null;
 
-    // Appended to the shake wrapper, not #impact-stage directly — same
-    // reasoning as fireImpactBurst()'s shake target below, so the shards
-    // shake along with the ring/heading instead of sitting inertly behind
-    // them. It's absolute inset-0 inside stage, so its rect (used for the
-    // shatter layer's own position math) is identical to stage's own.
-    const shatter = buildShatterLayer(heading, shakeLayer);
+    /**
+     * Builds the entire approach/collision/shatter timeline against the
+     * *current* viewport — and, on every call after the first, tears down
+     * whatever the previous call built first. Everything here (the
+     * off-screen start offsets, the shatter layer's absolute position/
+     * size) comes from one-time getBoundingClientRect()/window.innerWidth
+     * math, none of which updates itself on resize — and GSAP .to() tweens
+     * capture their own start value the first time they render, so
+     * re-gsap.set()-ing a fresh xLeftStart/xRightStart after that point
+     * doesn't reach an already-rendered tween anyway. A full rebuild is
+     * what actually stays correct across a resize (viewport width change,
+     * orientation flip, devtools responsive toggling) — see the resize
+     * listener below — at the cost of resetting this one 500vh sequence
+     * back to its start if a resize happens mid-scroll through it, which
+     * is far rarer than the case this fixes: load the page, then rotate/
+     * resize, then scroll down to it.
+     */
+    function build() {
+      if (currentTimeline) {
+        if (currentTimeline.scrollTrigger) currentTimeline.scrollTrigger.kill();
+        currentTimeline.kill();
+        currentTimeline = null;
+      }
+      const stale = shakeLayer.querySelector("#impact-shatter");
+      if (stale) stale.remove();
 
-    gsap.set(left, { x: xLeftStart, opacity: 0 });
-    gsap.set(right, { x: xRightStart, opacity: 0 });
-    // Idle state for the shockwave ring — invisible until fireImpactBurst()
-    // animates it. Without this it'd sit at its bare-HTML resting size
-    // (scale 1, opacity 1: fully visible) as a small static gold circle
-    // the whole time, not just at the moment of collision.
-    if (ring) gsap.set(ring, { opacity: 0, scale: 0.4 });
+      // Measured, not a guessed vw percentage — a fixed vw offset either
+      // wastes scroll range on excess margin or isn't quite enough to
+      // clear the viewport for wider text/narrower screens. Measuring
+      // each half's actual resting position and computing exactly how far
+      // it needs to travel to clear its own edge guarantees "begins
+      // outside the viewport" regardless of text width or screen size.
+      // Reset to the untransformed rest state first — on a rebuild,
+      // left/right may currently be off-screen, mid-approach, or already
+      // converged from the previous build, and getBoundingClientRect()
+      // would otherwise fold that leftover offset into the measurement.
+      gsap.set([left, right], { x: 0, opacity: 1 });
+      const leftRest = left.getBoundingClientRect();
+      const rightRest = right.getBoundingClientRect();
+      const xLeftStart = -(leftRest.right + OFF_SCREEN_MARGIN);
+      const xRightStart = window.innerWidth - rightRest.left + OFF_SCREEN_MARGIN;
 
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        id: "impact-main",
-        // Pinning `stage` (not `section`) is what actually keeps it fixed
-        // on screen — `pin: true` here replaces the plain CSS
-        // `position: sticky` this used to rely on, which doesn't compute
-        // correctly inside ScrollSmoother's transformed #smooth-content
-        // (see the HTML comment on #impact). `end` recreates the same
-        // 500vh scroll distance the section's old static height class
-        // used to provide, now as an explicit pin range instead — a
-        // function so ScrollTrigger recalculates it against the current
-        // viewport height on refresh/resize rather than a stale one.
-        trigger: stage,
-        start: "top top",
-        end: () => "+=" + window.innerHeight * 5,
-        pin: true,
-        // Seconds of smoothing between raw scroll position and the
-        // timeline's playhead — higher than a typical scrub value on
-        // purpose, so the whole sequence drifts with a heavier, more
-        // deliberate feel instead of tracking the scrollbar 1:1.
-        scrub: 1.1,
-      },
-    });
+      // Appended to the shake wrapper, not #impact-stage directly — same
+      // reasoning as fireImpactBurst()'s shake target below, so the
+      // shards shake along with the ring/heading instead of sitting
+      // inertly behind them. It's absolute inset-0 inside stage, so its
+      // rect (used for the shatter layer's own position math) is
+      // identical to stage's own.
+      const shatter = buildShatterLayer(heading, shakeLayer);
 
-    tl
-      // sine.in: a rounder, gentler acceleration curve than the power
-      // eases — reads as smoother/more premium, still clearly gaining
-      // speed into the collision rather than moving at a constant rate.
-      .to(left, { x: 0, duration: IMPACT_PROGRESS, ease: "sine.in" }, 0)
-      .to(right, { x: 0, duration: IMPACT_PROGRESS, ease: "sine.in" }, 0)
-      .to([left, right], { opacity: 1, duration: IMPACT_PROGRESS * 0.25, ease: "power1.out" }, 0)
-      // Direction-gated so it only fires scrolling forward through this
-      // point, not on every small back-and-forth wiggle if the user
-      // hovers the scrollbar right at the threshold; scrolling back above
-      // it and returning re-arms it, same as a fresh forward pass.
-      .call(
-        () => {
-          if (!tl.scrollTrigger || tl.scrollTrigger.direction === 1) fireImpactBurst();
+      gsap.set(left, { x: xLeftStart, opacity: 0 });
+      gsap.set(right, { x: xRightStart, opacity: 0 });
+      // Idle state for the shockwave ring — invisible until
+      // fireImpactBurst() animates it. Without this it'd sit at its
+      // bare-HTML resting size (scale 1, opacity 1: fully visible) as a
+      // small static gold circle the whole time, not just at impact.
+      if (ring) gsap.set(ring, { opacity: 0, scale: 0.4 });
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          id: "impact-main",
+          // Pinning `stage` (not `section`) is what actually keeps it
+          // fixed on screen — `pin: true` here replaces the plain CSS
+          // `position: sticky` this used to rely on, which doesn't
+          // compute correctly inside ScrollSmoother's transformed
+          // #smooth-content (see the HTML comment on #impact). `end`
+          // recreates the same 500vh scroll distance the section's old
+          // static height class used to provide, now as an explicit pin
+          // range instead — a function so ScrollTrigger recalculates it
+          // against the current viewport height on refresh/resize.
+          trigger: stage,
+          start: "top top",
+          end: () => "+=" + window.innerHeight * 5,
+          pin: true,
+          // Seconds of smoothing between raw scroll position and the
+          // timeline's playhead — higher than a typical scrub value on
+          // purpose, so the whole sequence drifts with a heavier, more
+          // deliberate feel instead of tracking the scrollbar 1:1.
+          scrub: 1.1,
         },
-        [],
-        IMPACT_PROGRESS
-      )
-      // Hand off to the shatter layer right after impact — quick enough
-      // (1 unit, a sliver of the 100-unit range) to be imperceptible,
-      // since both layers show the identical assembled heading at this
-      // instant. Everything from here through HOLD_END is a deliberate
-      // gap in the timeline: nothing animates, which is the "hold still
-      // and readable" phase.
-      .to([left, right], { opacity: 0, duration: 1 }, IMPACT_PROGRESS + 1)
-      .to(shatter.layer, { opacity: 1, duration: 1 }, IMPACT_PROGRESS + 1);
+      });
+      currentTimeline = tl;
 
-    addShatterTweens(tl, shatter, HOLD_END, CRACK_END);
+      tl
+        // sine.in: a rounder, gentler acceleration curve than the power
+        // eases — reads as smoother/more premium, still clearly gaining
+        // speed into the collision rather than moving at a constant rate.
+        .to(left, { x: 0, duration: IMPACT_PROGRESS, ease: "sine.in" }, 0)
+        .to(right, { x: 0, duration: IMPACT_PROGRESS, ease: "sine.in" }, 0)
+        .to([left, right], { opacity: 1, duration: IMPACT_PROGRESS * 0.25, ease: "power1.out" }, 0)
+        // Direction-gated so it only fires scrolling forward through this
+        // point, not on every small back-and-forth wiggle if the user
+        // hovers the scrollbar right at the threshold; scrolling back
+        // above it and returning re-arms it, same as a fresh forward pass.
+        .call(
+          () => {
+            if (!tl.scrollTrigger || tl.scrollTrigger.direction === 1) fireImpactBurst();
+          },
+          [],
+          IMPACT_PROGRESS
+        )
+        // Hand off to the shatter layer right after impact — quick enough
+        // (1 unit, a sliver of the 100-unit range) to be imperceptible,
+        // since both layers show the identical assembled heading at this
+        // instant. Everything from here through HOLD_END is a deliberate
+        // gap in the timeline: nothing animates, which is the "hold still
+        // and readable" phase.
+        .to([left, right], { opacity: 0, duration: 1 }, IMPACT_PROGRESS + 1)
+        .to(shatter.layer, { opacity: 1, duration: 1 }, IMPACT_PROGRESS + 1);
+
+      addShatterTweens(tl, shatter, HOLD_END, CRACK_END);
+    }
+
+    build();
+
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        build();
+        // The rebuilt pin's own scroll distance is unlikely to change
+        // (it's a fixed multiple of viewport height, not width), but
+        // every OTHER trigger on the page has its start/end recomputed
+        // relative to total document height, and killing + recreating a
+        // pinned trigger changes exactly how much scroll-space it
+        // reserves — this keeps everything below it back in sync.
+        ScrollTrigger.refresh();
+      }, 200);
+    });
   }
 
   /**

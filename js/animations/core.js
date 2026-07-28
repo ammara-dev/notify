@@ -146,21 +146,21 @@
   }
 
   /**
-   * Hand-drawn circular/ellipse highlight around one keyword per major
-   * section heading — first built for "semester" in #dashboard, now
-   * reused identically on every other major heading (any element with
-   * `data-highlight-word`, each holding its own word + inline SVG/path —
-   * see index.html) via the same preserveAspectRatio="none"
-   * stretch-to-fit trick: one fixed hand-drawn path, stretched
-   * non-uniformly to match whatever box that instance's word measures
-   * out to, so the identical path data works regardless of the word's
-   * own width/height. Unlike a hover-triggered reference this is meant
-   * to play on scroll rather than on mouseenter — and unlike a one-shot
-   * reveal, it's meant to *replay* every time the heading re-enters the
-   * viewport (scroll away, then back, and it draws again from scratch)
-   * without ever looping or repeating on its own while just sitting on
-   * screen — so this uses onEnter/onEnterBack instead of runOnScroll's
-   * `once: true`.
+   * Hand-drawn circular/ellipse highlight around the word "semester" in
+   * #dashboard — the one major heading that gets this scroll-drawn
+   * outline treatment rather than the hover spotlight used everywhere
+   * else (see initHeadingSpotlights in js/core/cursor.js). Built generic
+   * — anything with `data-highlight-word` (its own word + inline SVG/
+   * path, see index.html) gets wired up the same way via the same
+   * preserveAspectRatio="none" stretch-to-fit trick: one fixed hand-drawn
+   * path, stretched non-uniformly to match whatever box the word
+   * measures out to — but #dashboard is currently the only heading
+   * marked up that way. Unlike a hover-triggered reference this plays on
+   * scroll rather than on mouseenter — and unlike a one-shot reveal, it
+   * *replays* every time the heading re-enters the viewport (scroll
+   * away, then back, and it draws again from scratch) without ever
+   * looping or repeating on its own while just sitting on screen — so
+   * this uses onEnter/onEnterBack instead of runOnScroll's `once: true`.
    */
   const HIGHLIGHT_PAD_X = 25; // matches the reference's `width: w + 50` (25px each side)
   const HIGHLIGHT_PAD_Y = 20; // matches the reference's `height: h + 40` (20px top/bottom)

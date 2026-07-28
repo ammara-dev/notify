@@ -99,6 +99,24 @@
     });
   }
 
+  // Same cursor-follow reveal as the hero heading, generalized to every
+  // other major section heading — any [data-heading-spotlight] wrapper
+  // (see index.html: Deadlines, Feed, Stats, FAQ, Contact) holding a
+  // plain visible heading plus an aria-hidden .heading-spot duplicate.
+  // Unlike the hero — split into per-line spans since its heading wraps
+  // to 4 lines of very different widths — these are single-line
+  // headings, so the default isActive (the whole wrap counts) is enough;
+  // no per-line narrowing needed. Deliberately excludes the Dashboard
+  // "semester" heading, which keeps its own hand-drawn outline instead
+  // (see initWordHighlights in js/animations/core.js) rather than this
+  // spotlight treatment.
+  function initHeadingSpotlights() {
+    document.querySelectorAll("[data-heading-spotlight]").forEach((wrap) => {
+      const spot = wrap.querySelector(".heading-spot");
+      bindPointerSpotlight(wrap, spot, 0.35);
+    });
+  }
+
   // ---------- Custom cursor ----------
 
   // Desktop-only trailing dot, gated on an actual capability check rather
@@ -166,6 +184,7 @@
   function init() {
     initHeroGrid();
     initHeroHeadingSpotlight();
+    initHeadingSpotlights();
     initCustomCursor();
   }
 

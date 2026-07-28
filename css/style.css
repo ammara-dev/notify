@@ -178,28 +178,31 @@ button:focus-visible {
   mask-image: radial-gradient(circle 260px at var(--spot-x) var(--spot-y), #000 0%, transparent 100%);
 }
 
-/* Hero heading spotlight: an exact duplicate of #hero-heading, laid directly
-   on top of it, with gold background + black text instead of the base
-   heading's plain white-on-black. Hidden everywhere except a small circle
-   that follows the pointer, so it reads as a solid gold disc "revealing"
-   black text as it crosses each letter — outside the circle this layer
-   stays hidden, showing the plain white heading beneath. main.js drives
-   --spot-x/--spot-y (smoothed via GSAP quickTo) and toggles opacity on
-   hover in/out; nothing here runs on its own.
+/* Heading spotlight: an exact duplicate of the heading it's laid over
+   (originally just the hero heading, now reused on every major section
+   heading — see js/core/cursor.js's initHeadingSpotlights), with gold
+   background + black text instead of the base heading's plain
+   white-on-black. Hidden everywhere except a small circle that follows
+   the pointer, so it reads as a solid gold disc "revealing" black text as
+   it crosses each letter — outside the circle this layer stays hidden,
+   showing the plain heading beneath. js/core/cursor.js's shared
+   bindPointerSpotlight() drives --spot-x/--spot-y (smoothed via GSAP
+   quickTo) and toggles opacity on hover in/out; nothing here runs on its
+   own.
    The mask's two color stops sit at the exact same position (100%, i.e.
    the full 60px radius) on purpose — CSS treats coincident stops as a
    hard cut with no interpolation between them, so the circle is a flat
    solid fill with a crisp edge, not a gradient/glow/feather.
-   The box itself is grown 90px past #hero-heading-wrap on every side
+   The box itself is grown 90px past its wrap element on every side
    (inset: -90px) with matching padding to pull the duplicated text back
    into visual alignment — 90px is comfortably past the 60px mask radius,
    so even when the pointer sits right at a letter on the heading's own
    edge (e.g. the "N" of "Never"), the hard-edged circle still fits fully
    inside the layer's own box instead of being cut off by it (which reads
    as a straight/rectangular edge). --spot-x/--spot-y are measured by
-   main.js from #hero-heading-wrap's corner, so the gradient's `at`
+   cursor.js from the wrap element's corner, so the gradient's `at`
    position adds the same 90px back to land on the same spot. */
-.hero-heading-spot {
+.heading-spot {
   --spot-x: 50%;
   --spot-y: 50%;
   inset: -90px;
