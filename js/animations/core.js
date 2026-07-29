@@ -36,6 +36,17 @@
   function initScrollSmoother() {
     if (typeof ScrollSmoother === "undefined" || typeof ScrollTrigger === "undefined") return;
     gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
+
+    // Mobile browsers fire a native "resize" event when the address bar
+    // shows/hides mid-scroll (pure UI chrome collapsing, not an actual
+    // layout change) — left at ScrollTrigger's default, that resize
+    // triggers a refresh() that recalculates every pinned section's
+    // start/end/pin-spacing *while the user's finger is still moving*,
+    // which is exactly what reads as the page shaking/jumping on scroll.
+    // Doesn't affect real resizes (rotating the device, actually resizing
+    // a desktop window) — only the mobile-chrome-driven kind this ignores.
+    ScrollTrigger.config({ ignoreMobileResize: true });
+
     smoother = ScrollSmoother.create({
       wrapper: "#smooth-wrapper",
       content: "#smooth-content",

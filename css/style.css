@@ -10,6 +10,14 @@ html {
 
 body {
   overflow-x: hidden;
+  /* ScrollSmoother drives vertical scroll itself; without this, a touch
+     drag that isn't perfectly vertical can still get read as a partial
+     horizontal pan by the browser's native gesture handling underneath
+     it, and/or trigger an elastic overscroll bounce on that axis — on a
+     page with no real horizontal content, that shows up as the whole
+     page jerking sideways mid-scroll instead of just scrolling smoothly. */
+  touch-action: pan-y;
+  overscroll-behavior-x: none;
 }
 
 /* Dashboard stat deck (js/animations/dashboard.js initDashboardStack) rotates,
