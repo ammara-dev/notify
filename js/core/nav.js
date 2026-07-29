@@ -4,13 +4,13 @@
 
   // The fixed logo can end up sitting on top of other content it has no
   // business overlapping — the nav overlay (nowhere for it to sit once
-  // that covers the full viewport), page content sliding past underneath
-  // it while the user is mid-scroll, and the footer's own logo mark lower
-  // on the page. Rather than one boolean, this tracks *why* it's hidden as
-  // a set of independent reasons (menu open / actively scrolling / footer
-  // in view) so any one of them can come and go without stomping on the
-  // others — e.g. scrolling stopping while the footer is still on screen
-  // must leave it hidden, not reveal it just because "scrolling" cleared.
+  // that covers the full viewport) and page content sliding past
+  // underneath it anywhere below the very top of the page (the hero
+  // heading included — it's tall enough that a few hundred px of scroll
+  // brings it right under the fixed logo otherwise). Rather than one
+  // boolean, this tracks *why* it's hidden as a set of independent reasons
+  // (menu open / scrolled away from top) so either can come and go without
+  // stomping on the other.
   const logoHideReasons = new Set();
 
   function updateLogoVisibility() {
@@ -41,31 +41,26 @@
     setLogoHideReason("menu", open);
   }
 
-  // Hides the fixed logo for as long as the page is actively scrolling
-  // (so it never gets caught overlapping whatever content is sliding past
-  // underneath it — see the comment above logoHideReasons), and again
-  // whenever the footer — which carries its own "Notify" logo mark — is
-  // on screen, so the two logos are never both visible at once. GSAP's
-  // own scrollStart/scrollEnd events are used instead of a raw window
-  // "scroll" listener because ScrollSmoother drives scroll via its own
-  // eased transform; ScrollTrigger's events are what stay in sync with
-  // that instead of firing off the (unsmoothed) native scroll position.
+  // Hides the fixed logo for as long as the page is scrolled away from
+  // the very top — not just while actively in motion — so it can never
+  // end up sitting on top of the hero heading (or anything else sliding
+  // past underneath it, footer's own logo mark included) the moment
+  // scrolling happens to stop mid-page. It only comes back once the user
+  // has scrolled back up to the top.
+  // A numeric start/end (no trigger element) pins this to an absolute
+  // scroll-position range — the first pixel of the page — rather than any
+  // particular section, and works directly off ScrollSmoother's own
+  // virtual scroll position (ScrollSmoother syncs the default window
+  // scroller automatically) instead of the unsmoothed native scroll event.
   function initLogoAutoHide() {
-    if (!els.siteLogo) return;
+    if (!els.siteLogo || typeof ScrollTrigger === "undefined") return;
 
-    if (typeof ScrollTrigger !== "undefined") {
-      ScrollTrigger.addEventListener("scrollStart", () => setLogoHideReason("scrolling", true));
-      ScrollTrigger.addEventListener("scrollEnd", () => setLogoHideReason("scrolling", false));
-    }
-
-    const footer = document.querySelector("footer");
-    if (footer && "IntersectionObserver" in window) {
-      const observer = new IntersectionObserver(
-        (entries) => entries.forEach((entry) => setLogoHideReason("footer", entry.isIntersecting)),
-        { threshold: 0.15 }
-      );
-      observer.observe(footer);
-    }
+    ScrollTrigger.create({
+      start: 0,
+      end: 1,
+      onLeave: () => setLogoHideReason("scrolled", true),
+      onEnterBack: () => setLogoHideReason("scrolled", false),
+    });
   }
 
   function bindNav() {
