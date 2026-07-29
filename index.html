@@ -146,11 +146,19 @@
       </div>
 
       <!-- Product preview clip: fills the empty right-hand space next to the
-           heading on wider screens. Hidden below md — the hero is already
-           tight on mobile (heading + paragraph + the scroll cue anchored to
-           the section's own bottom edge), and there's no equivalent empty
-           space there to fill. Native file is portrait (464x688, ~2:3), so
-           the frame's own aspect-ratio matches that rather than forcing a
+           heading on wider screens. Hidden below lg, not just below md: the
+           heading's longest line ("DEADLINE!") plus this frame's own fixed
+           width plus the gap between them add up to more than the viewport
+           has to offer anywhere in the md-only range (768-1023px) — flex
+           items don't shrink below their content's natural width by
+           default, so at those widths the frame was overflowing straight
+           through the section's own right padding instead of leaving the
+           gap it's supposed to. lg (1024px+) is where they actually both
+           fit. Below that, same reasoning as mobile: the hero is already
+           tight (heading + paragraph + the scroll cue anchored to the
+           section's own bottom edge), with no equivalent empty space to
+           fill anyway. Native file is portrait (464x688, ~2:3), so the
+           frame's own aspect-ratio matches that rather than forcing a
            landscape crop. items-start on the row above (not items-center)
            plus this frame's own height — sized off its width via the same
            aspect ratio — is what lines its top edge up with the top of
@@ -159,8 +167,14 @@
            it. autoplay+muted+loop+playsinline is the standard silent-
            background-clip pattern (autoplay is blocked unless muted in
            every modern browser); aria-hidden since it's purely decorative,
-           not content someone would need announced. -->
-      <div class="hidden md:block reveal shrink-0 w-72 lg:w-96 aspect-[464/688] rounded-2xl overflow-hidden border border-ink-700 shadow-2xl">
+           not content someone would need announced.
+           Sized in two more steps for the same reason as the lg cutoff
+           above: at 1024px exactly (iPad landscape, among others) the full
+           w-96 frame plus "DEADLINE!" at text-8xl again leaves ~0 of the
+           section's own lg:px-20 padding on the right instead of 80px, so
+           lg gets the smaller w-72 (same width it used to hold at the old
+           md tier) and only xl (1280px+) steps up to the full w-96. -->
+      <div class="hidden lg:block reveal shrink-0 w-72 xl:w-96 aspect-[464/688] rounded-2xl overflow-hidden border border-ink-700 shadow-2xl">
         <video class="w-full h-full object-cover" src="assets/videos/final.mp4" autoplay muted loop playsinline aria-hidden="true"></video>
       </div>
     </div>
