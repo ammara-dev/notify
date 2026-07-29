@@ -51,6 +51,18 @@
       wrapper: "#smooth-wrapper",
       content: "#smooth-content",
       smooth: 1.1,
+      // The fix for the shaking/juddering this page had on touch devices.
+      // Three sections here pin (impact-transition, stack-cards,
+      // deadlines) and drive scrubbed timelines off scroll position. A
+      // browser dispatches native touch scrolling on the compositor
+      // thread, asynchronously from the main thread where GSAP actually
+      // repositions those pinned elements — so under a finger drag the
+      // pin resolves a frame or more behind the scroll it's supposed to
+      // be locked to, and the pinned section visibly jitters against the
+      // content moving past it. normalizeScroll makes GSAP intercept the
+      // touch scrolling and run it on the main thread, in the same update
+      // cycle as the pins, so the two can no longer disagree.
+      normalizeScroll: true,
     });
   }
 

@@ -48,7 +48,7 @@
     .btn-secondary { @apply inline-flex items-center justify-center gap-2 bg-ink-800 border border-ink-700 hover:border-gold text-paper font-semibold px-7 py-3.5 rounded-full transition-colors; }
     .badge { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap; }
   </style>
-  <link rel="stylesheet" href="css/style.css?v=6" />
+  <link rel="stylesheet" href="css/style.css?v=7" />
 </head>
 <body class="bg-ink text-paper font-sans antialiased selection:bg-gold selection:text-ink">
 
@@ -73,13 +73,20 @@
        that ancestor instead. Everything meant to stay pinned to the
        actual browser viewport regardless of scroll has to live outside
        that transformed subtree. -->
-  <a href="#hero" id="site-logo" class="fixed top-6 left-6 md:top-8 md:left-10 z-50 flex items-center gap-2.5 transition-opacity duration-300">
+  <!-- Horizontal offsets deliberately track the exact same scale the page
+       content is padded by (px-6 / md:px-12 / lg:px-20 — see .section-pad
+       and #hero), so the logo and the hamburger line up with the content
+       edge at every breakpoint instead of drifting toward the viewport
+       edge. They previously stopped at md:left-10/right-10 (40px), which
+       left them 8px outside the content edge on tablet and 40px outside
+       it on desktop. -->
+  <a href="#hero" id="site-logo" class="fixed top-6 left-6 md:top-8 md:left-12 lg:left-20 z-50 flex items-center gap-2.5 transition-opacity duration-300">
     <span class="w-9 h-9 rounded-lg bg-gold/10 border border-gold/30 flex items-center justify-center font-display font-semibold text-sm text-gold">N</span>
     <span class="font-display font-semibold text-lg text-paper hidden sm:block">Notify</span>
   </a>
 
   <button id="nav-trigger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav"
-    class="fixed top-6 right-6 md:top-8 md:right-10 z-50 w-11 h-11 rounded-full bg-ink-800 border border-ink-700 hover:border-gold transition-colors flex items-center justify-center">
+    class="fixed top-6 right-6 md:top-8 md:right-12 lg:right-20 z-50 w-11 h-11 rounded-full bg-ink-800 border border-ink-700 hover:border-gold transition-colors flex items-center justify-center">
     <span class="relative w-5 h-4 block">
       <span class="nav-bar nav-bar-1"></span>
       <span class="nav-bar nav-bar-2"></span>
@@ -595,7 +602,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollSmoother.min.js"></script>
 
   <!-- Splash screen — runs immediately, independent of everything below. -->
-  <script src="js/core/preloader.js?v=2"></script>
+  <script src="js/core/preloader.js?v=3"></script>
 
   <!-- Shared namespace objects (Sections/Nav/Cursor/Utils/Animations) must
        load before any module that attaches onto them. Classic <script>
@@ -611,7 +618,7 @@
 
   <!-- Motion layer: shared primitives first, then each section's own
        animation module. -->
-  <script src="js/animations/core.js?v=7"></script>
+  <script src="js/animations/core.js?v=8"></script>
   <script src="js/animations/impact-transition.js?v=4"></script>
   <script src="js/animations/stack-cards.js?v=2"></script>
   <script src="js/animations/dashboard.js?v=4"></script>

@@ -159,6 +159,23 @@
         }
       }
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+      // `fonts.ready` only promises that nothing is *currently* pending —
+      // if the stylesheet defining this face hasn't been parsed yet (a
+      // real possibility on a phone's first, uncached visit over mobile
+      // data), there is nothing pending, so it resolves immediately with
+      // the fallback font still in effect. Everything below then measures
+      // fallback metrics and lays the wave fills out against glyphs that
+      // are about to be replaced by completely different ones. Poll
+      // fonts.check until the real face is actually usable, with a hard
+      // cap so a genuinely failed font request degrades to "measure the
+      // fallback" rather than hanging the splash.
+      if (document.fonts && document.fonts.check) {
+        const fontSpec = `700 ${FONT_SIZE}px ${fontFamily}`;
+        for (let i = 0; i < 30 && !document.fonts.check(fontSpec); i++) {
+          await wait(50);
+        }
+      }
       await nextPaint();
 
       // Horizontal position per letter — from the real rendered baseText.
@@ -280,11 +297,38 @@
 
       const overallCapTop = Math.min(...letters.map((l) => l.capTop));
       const overallDescBottom = Math.max(...letters.map((l) => l.descBottom));
-      const minX = Math.min(...letters.map((l) => l.x));
-      const maxX = minX + fullWidth;
+
+      // Horizontal framing comes from ONE measurement engine — the SVG's
+      // own rendered ink bounds — never a mix of two.
+      //
+      // This used to take its left edge from SVG (getExtentOfChar) but its
+      // width from Canvas (measureText). Those are two different text
+      // shapers, and per this file's own header they demonstrably
+      // disagree on this font — which is exactly why the letters' x
+      // positions were moved to SVG in the first place. Any disagreement
+      // lands directly on the centering: the viewBox's center works out
+      // to `left + canvasWidth/2`, so whenever canvas measures narrower
+      // than SVG actually renders, the viewBox center sits left of the
+      // word's true center and the word is drawn visibly right of center
+      // (worse the bigger the divergence — and it diverges most on a
+      // cold, uncached webfont, i.e. a phone's first visit). getBBox is
+      // the bounds of what this same element actually painted, so the
+      // frame and the glyphs can no longer disagree.
+      let boxX = Math.min(...letters.map((l) => l.x));
+      let boxW = fullWidth;
+      try {
+        const ink = baseText.getBBox();
+        if (ink && ink.width > 0) {
+          boxX = ink.x;
+          boxW = ink.width;
+        }
+      } catch (e) {
+        /* keep the measured fallback above */
+      }
+
       svg.setAttribute(
         "viewBox",
-        `${minX - VIEWBOX_PAD} ${overallCapTop - VIEWBOX_PAD} ${maxX - minX + VIEWBOX_PAD * 2} ${overallDescBottom - overallCapTop + VIEWBOX_PAD * 2}`
+        `${boxX - VIEWBOX_PAD} ${overallCapTop - VIEWBOX_PAD} ${boxW + VIEWBOX_PAD * 2} ${overallDescBottom - overallCapTop + VIEWBOX_PAD * 2}`
       );
 
       const tyForLetter = (l, frac) => l.waterBottom + (l.waterTop - l.waterBottom) * frac;

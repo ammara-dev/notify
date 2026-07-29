@@ -9,6 +9,12 @@ html {
 }
 
 body {
+  /* Note this alone clips nothing: <html> is overflow:visible, so per the
+     HTML spec this value propagates up to the viewport and body itself
+     computes back to visible. It stops the viewport from *scrolling*
+     horizontally, but overflowing children still expand the ICB (which is
+     what mobile browsers surface as a stray horizontal scrollbar). The
+     element that actually clips is #smooth-content, below. */
   overflow-x: hidden;
   /* ScrollSmoother drives vertical scroll itself; without this, a touch
      drag that isn't perfectly vertical can still get read as a partial
@@ -18,6 +24,25 @@ body {
      page jerking sideways mid-scroll instead of just scrolling smoothly. */
   touch-action: pan-y;
   overscroll-behavior-x: none;
+}
+
+/* Safety net that contains horizontal bleed (see the .heading-spot note
+   further down for what bleeds, and why neither body nor ScrollSmoother
+   contains it on the touch path).
+   `clip` rather than `hidden` on purpose: `hidden` would force the other
+   axis to `auto`, making this a scroll container with a scroll position
+   of its own — exactly what ScrollSmoother needs to own. `clip` clips
+   without ever creating one, so overflow-y stays genuinely visible and
+   the pinned sections are untouched (nothing here moves horizontally, so
+   clipping that axis costs nothing).
+   `!important` is load-bearing and not laziness: ScrollSmoother writes
+   `overflow: visible` *inline* onto both #smooth-wrapper and
+   #smooth-content at runtime, and an inline declaration beats any normal
+   stylesheet rule — an ordinary rule here silently does nothing. A
+   stylesheet `!important` is specifically the one thing that outranks a
+   non-important inline style, so this is what makes the clip real. */
+#smooth-wrapper {
+  overflow-x: clip !important;
 }
 
 /* Dashboard stat deck (js/animations/dashboard.js initDashboardStack) rotates,
@@ -210,6 +235,20 @@ button:focus-visible {
    as a straight/rectangular edge). --spot-x/--spot-y are measured by
    cursor.js from the wrap element's corner, so the gradient's `at`
    position adds the same 90px back to land on the same spot. */
+/* The -90px bleed below is what lets the circular mask render past the
+   text's own box — but it also makes this element 90px wider than its
+   container on each side. Inside a section padded by only px-6 (24px) on
+   mobile, that's 66px of real horizontal overflow past the viewport, on
+   every one of these (hero + 5 section headings). body's own
+   `overflow-x: hidden` does NOT contain it: because <html> is
+   overflow:visible, the body value propagates up to the viewport and body
+   itself computes back to visible, so body clips nothing — the page just
+   ends up with a scrollable/expanded ICB. Nor does ScrollSmoother catch
+   it on touch: there it scrolls natively and leaves #smooth-wrapper
+   unstyled, so the wrapper's runtime `overflow: hidden` — which is what
+   silently contains this on desktop — never applies. Hence both the
+   #smooth-wrapper rule above and, since this effect needs a hovering
+   pointer it can never have there, switching it off entirely below. */
 .heading-spot {
   --spot-x: 50%;
   --spot-y: 50%;
@@ -221,6 +260,20 @@ button:focus-visible {
   background-color: #d9a94e; /* gold */
   -webkit-mask-image: radial-gradient(circle 60px at calc(var(--spot-x) + 90px) calc(var(--spot-y) + 90px), #000 100%, transparent 100%);
   mask-image: radial-gradient(circle 60px at calc(var(--spot-x) + 90px) calc(var(--spot-y) + 90px), #000 100%, transparent 100%);
+}
+
+/* This whole layer is a cursor-follow effect: it only ever becomes
+   visible under a pointer that can hover (see bindPointerSpotlight in
+   js/core/cursor.js). On a touch device there is no such pointer, so it
+   can never do anything except contribute its 90px bleed to the layout —
+   and a stray pointermove from a tap could flash it on with no way to
+   dismiss it. Removing it there is the actual fix for the mobile/tablet
+   horizontal overflow, not a workaround: nothing is lost visually
+   because the effect was never reachable on those devices. */
+@media (hover: none), (pointer: coarse) {
+  .heading-spot {
+    display: none;
+  }
 }
 
 /* Custom cursor: only ever shown on devices main.js confirms have a fine
